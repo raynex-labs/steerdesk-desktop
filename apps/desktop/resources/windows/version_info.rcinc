@@ -1,0 +1,54 @@
+#include <winver.h>
+
+#ifndef STEERDESK_VERSION_STRING
+#define STEERDESK_VERSION_STRING "0.0.0"
+#endif
+
+#ifndef STEERDESK_VERSION_NUMERIC
+#define STEERDESK_VERSION_NUMERIC 0,0,0,0
+#endif
+
+#ifndef STEERDESK_FILE_DESCRIPTION
+#define STEERDESK_FILE_DESCRIPTION "SteerDesk"
+#endif
+
+#ifndef STEERDESK_ORIGINAL_FILENAME
+#define STEERDESK_ORIGINAL_FILENAME "SteerDesk.exe"
+#endif
+
+#ifndef STEERDESK_FILE_TYPE
+#define STEERDESK_FILE_TYPE VFT_APP
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION STEERDESK_VERSION_NUMERIC
+ PRODUCTVERSION STEERDESK_VERSION_NUMERIC
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+#ifdef STEERDESK_DEBUG
+ FILEFLAGS VS_FF_DEBUG
+#else
+ FILEFLAGS 0x0L
+#endif
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE STEERDESK_FILE_TYPE
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "SteerDesk\0"
+            VALUE "FileDescription", STEERDESK_FILE_DESCRIPTION "\0"
+            VALUE "FileVersion", STEERDESK_VERSION_STRING "\0"
+            VALUE "InternalName", STEERDESK_ORIGINAL_FILENAME "\0"
+            VALUE "LegalCopyright", "Copyright (C) SteerDesk contributors\0"
+            VALUE "OriginalFilename", STEERDESK_ORIGINAL_FILENAME "\0"
+            VALUE "ProductName", "SteerDesk\0"
+            VALUE "ProductVersion", STEERDESK_VERSION_STRING "\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

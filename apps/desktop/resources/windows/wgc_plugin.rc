@@ -1,0 +1,5 @@
+#define STEERDESK_FILE_DESCRIPTION "SteerDesk Windows Graphics Capture Plugin"
+#define STEERDESK_ORIGINAL_FILENAME "wgc_plugin.dll"
+#define STEERDESK_FILE_TYPE VFT_DLL
+
+#include "version_info.rcinc"

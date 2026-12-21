@@ -1,0 +1,4281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SteerDesk 主界面重构原型</title>
+<style>
+  :root {
+    --canvas: #f3f6fb;
+    --sidebar: #ffffff;
+    --surface: #ffffff;
+    --field: #f5f7fb;
+    --line: #e3e9f2;
+    --text: #162033;
+    --muted: #68758a;
+    --brand: #2563eb;
+    --brand-2: #06b6d4;
+    --brand-soft: #eef4ff;
+    --success: #16a36a;
+    --success-soft: #e8f7f0;
+    --warn: #f59e0b;
+    --warn-soft: #fff5e2;
+    --danger: #d92d20;
+    --radius-card: 16px;
+    --radius-control: 10px;
+    --shadow-card: 0 1px 2px rgba(16, 32, 64, .05), 0 8px 24px rgba(16, 32, 64, .04);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #dfe7f3;
+    color: var(--text);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .frame {
+    position: relative;
+    width: min(1080px, 100vw);
+    height: min(760px, 100vh);
+    background: var(--canvas);
+    border-radius: 14px;
+    box-shadow: 0 24px 70px rgba(18, 34, 64, .22);
+    overflow: hidden;
+    display: flex;
+    border: 1px solid rgba(255, 255, 255, .6);
+  }
+  .sidebar {
+    width: 208px;
+    flex: 0 0 208px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 12px 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 8px 18px;
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, .25);
+  }
+  .brand-name { font-size: 16px; font-weight: 700; letter-spacing: .2px; }
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-label {
+    padding: 12px 10px 6px;
+    color: #8a97aa;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .6px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: #465469;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background .14s, color .14s;
+  }
+  .nav-item svg { width: 18px; height: 18px; flex: 0 0 18px; }
+  .nav-item:hover { background: #f2f5fa; color: var(--text); }
+  .nav-item.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .nav-item .unread-badge {
+    margin-left: auto;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .spacer { flex: 1; }
+  .controlled-card {
+    margin: 6px 2px 10px;
+    padding: 10px 11px;
+    border: 1px solid #f1d7a5;
+    border-radius: 12px;
+    background: var(--warn-soft);
+    color: #82460a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .controlled-card .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+  .controlled-card .chev { margin-left: auto; color: #a97128; }
+  .side-footer {
+    border-top: 1px solid var(--line);
+    padding: 10px 6px 2px;
+  }
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 4px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+  .status-row .version { margin-left: auto; color: #96a2b4; }
+  .more-btn {
+    margin-top: 4px;
+    width: 100%;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 6px;
+    cursor: pointer;
+  }
+  .more-btn:hover { background: #f2f5fa; color: var(--text); }
+  .more-menu {
+    display: none;
+    margin: 4px 0 0;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: var(--shadow-card);
+  }
+  .more-menu.open { display: block; }
+  .more-menu button {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    border-radius: 7px;
+    padding: 7px 9px;
+    text-align: left;
+    font: inherit;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .more-menu button:hover { background: var(--field); }
+
+  .main {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  /* 全局顶栏：与侧栏 logo 同高，消息 / 更多属于全局而非单页 */
+  .appbar {
+    position: relative;
+    z-index: 20;
+    height: 72px;
+    flex: 0 0 72px;
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+  }
+  .appbar .top-actions { margin-left: auto; }
+  /* 页面标题栏：位于全局顶栏之下 */
+  .pagehead {
+    flex: 0 0 auto;
+    padding: 12px 28px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .page-title { font-size: 20px; font-weight: 700; }
+  .segmented {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #eef1f6;
+    gap: 2px;
+  }
+  .segmented button {
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    padding: 5px 13px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .segmented button.active {
+    background: #fff;
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(16, 32, 64, .12);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 14px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .pill.warn { background: var(--warn-soft); color: #82460a; border: 1px solid #f1d7a5; }
+  .pill.ok { background: var(--success-soft); color: #0c7a4f; }
+  .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 28px 26px;
+  }
+  .page { display: none; }
+  .page.active { display: block; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+  .connect-card { padding: 20px 22px 18px; margin-bottom: 16px; }
+  .connect-mode-row { display: flex; align-items: center; margin-bottom: 12px; }
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .card-title { font-size: 15px; font-weight: 700; line-height: 22px; }
+  .card-sub { margin-top: 2px; color: var(--muted); font-size: 12px; }
+  .card-head .grow { flex: 1; }
+  .connect-row { display: flex; gap: 10px; align-items: stretch; }
+  .add-device-btn {
+    height: 48px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #fff;
+    color: #465469;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .add-device-btn:hover { background: var(--field); color: var(--text); border-color: #cdd8e8; }
+  .field-label-actions { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+  .field-label-actions[hidden] { display: none !important; }
+  .field-mini-btn {
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: #5d6b80;
+    font: inherit;
+    font-size: 10.5px;
+    cursor: pointer;
+  }
+  .field-mini-btn:hover { background: var(--field); color: var(--text); }
+  .input-wrap {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: var(--field);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 10px;
+    transition: border-color .14s, box-shadow .14s, background .14s;
+  }
+  .input-wrap:focus-within {
+    background: #fff;
+    border-color: #7aa7ff;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+  }
+  .input-wrap input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .input-wrap.ip input { font-size: 17px; letter-spacing: 0; font-weight: 500; }
+  .input-wrap input::placeholder { color: #a2adc0; font-weight: 400; }
+  .input-icon { color: #8e9bb0; display: flex; }
+  .primary-btn {
+    min-width: 132px;
+    height: 48px;
+    border: 0;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #2563eb 0%, #1d8fe8 55%, #06b6d4 100%);
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, .24);
+    transition: transform .12s, filter .12s;
+  }
+  .primary-btn:hover { filter: brightness(1.05); }
+  .primary-btn:active { transform: translateY(1px); }
+  .connect-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    min-height: 20px;
+  }
+  .view-only {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .switch {
+    width: 32px;
+    height: 18px;
+    border-radius: 9px;
+    background: #d5dce8;
+    position: relative;
+    transition: background .14s;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+    transition: transform .14s;
+  }
+  .view-only.on .switch { background: var(--brand); }
+  .view-only.on .switch::after { transform: translateX(14px); }
+  .hint { color: var(--muted); font-size: 11px; }
+  .hint.error { color: var(--danger); }
+  .meta-grow { flex: 1; }
+
+  .local-card { padding: 16px 22px 18px; margin-bottom: 22px; }
+  .local-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .local-head .card-title { font-size: 14px; }
+  .local-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .field-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 7px;
+  }
+  .field-box {
+    height: 42px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--field);
+    display: flex;
+    align-items: center;
+    padding: 0 6px 0 12px;
+    gap: 6px;
+  }
+  .field-value {
+    flex: 1;
+    min-width: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .field-value.small { font-size: 17px; letter-spacing: 0; font-weight: 500; }
+  .field-value.masked { letter-spacing: 3px; }
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #5d6b80;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .icon-btn:hover { background: #e8edf5; color: var(--text); }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .text-btn {
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #5d6b80;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 8px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .text-btn:hover { background: #e8edf5; color: var(--text); }
+  .text-btn svg { width: 15px; height: 15px; }
+  .secret-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 3px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .secret-type:hover { background: #e8edf5; }
+  .invite-tag {
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--warn-soft);
+    color: #8a4b06;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .section-title { font-size: 16px; font-weight: 700; }
+  .select {
+    margin-left: auto;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+  }
+  .device-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .device-card {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    transition: border-color .14s, transform .14s, box-shadow .14s;
+    cursor: pointer;
+  }
+  .device-card:hover {
+    border-color: #b9ccf5;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(16, 32, 64, .09);
+  }
+  .thumb {
+    position: relative;
+    height: 128px;
+    background: linear-gradient(135deg, #dbe8fa, #eef6fb);
+    overflow: hidden;
+  }
+  .thumb.dark { background: linear-gradient(135deg, #1e293b, #334155); }
+  .thumb.blue { background: linear-gradient(135deg, #dbeafe, #e0f2fe); }
+  .thumb.warm { background: linear-gradient(135deg, #ffedd5, #fef3c7); }
+  .thumb-art {
+    position: absolute;
+    inset: 18px 26px 0;
+    border-radius: 8px 8px 0 0;
+    background: rgba(255, 255, 255, .72);
+    border: 1px solid rgba(255, 255, 255, .8);
+    box-shadow: 0 8px 22px rgba(16, 32, 64, .12);
+    padding: 10px;
+  }
+  .thumb.dark .thumb-art { background: rgba(15, 23, 42, .78); border-color: rgba(71, 85, 105, .6); }
+  .art-bar { height: 6px; border-radius: 3px; background: #93b4ea; margin-bottom: 7px; width: 46%; }
+  .art-line { height: 4px; border-radius: 2px; background: #cbd8ec; margin-bottom: 5px; }
+  .art-line.short { width: 64%; }
+  .thumb.dark .art-bar { background: #60a5fa; }
+  .thumb.dark .art-line { background: #334155; }
+  .badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .92);
+    color: #0c7a4f;
+    font-size: 10px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 2px 6px rgba(16, 32, 64, .1);
+  }
+  .badge.offline { color: #7a8597; }
+  .badge .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .card-menu-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 26px;
+    height: 22px;
+    border: 0;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .92);
+    color: #465469;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(16, 32, 64, .1);
+    font-size: 14px;
+    line-height: 1;
+  }
+  .device-body { padding: 11px 12px 12px; display: flex; align-items: center; gap: 8px; }
+  .device-info { min-width: 0; flex: 1; }
+  .device-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .device-id { margin-top: 2px; color: var(--muted); font-size: 11px; }
+  .device-actions { display: flex; gap: 5px; }
+  .mini-btn {
+    width: 30px;
+    height: 26px;
+    border: 1px solid #dce5f2;
+    border-radius: 8px;
+    background: #f1f5fb;
+    color: #4b5c75;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .mini-btn:hover { background: #e4ecf8; }
+  .mini-btn.primary {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+  }
+  .mini-btn.primary:hover { background: #1d4ed8; }
+  .mini-btn svg { width: 14px; height: 14px; }
+  .empty {
+    border: 1px dashed #cbd5e4;
+    border-radius: 14px;
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+    background: rgba(255, 255, 255, .55);
+  }
+
+  .placeholder-page {
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: #fff;
+    box-shadow: var(--shadow-card);
+  }
+  .placeholder-page h2 { margin: 0 0 8px; font-size: 18px; }
+  .placeholder-page p { margin: 0; color: var(--muted); line-height: 1.7; }
+  .settings-layout { display: grid; grid-template-columns: 180px 1fr; gap: 18px; }
+  .settings-nav { display: flex; flex-direction: column; gap: 4px; }
+  .settings-nav button {
+    border: 0;
+    background: transparent;
+    border-radius: 9px;
+    padding: 9px 10px;
+    text-align: left;
+    font: inherit;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .settings-nav button.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .settings-panel { padding: 20px; }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 13px 0;
+    border-bottom: 1px solid #eef2f8;
+  }
+  .setting-row:last-child { border-bottom: 0; }
+  .setting-title { font-weight: 600; margin-bottom: 3px; }
+  .setting-desc { color: var(--muted); font-size: 11px; }
+  .input-preview {
+    width: 200px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--field);
+    padding: 0 10px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 30px;
+    transform: translateX(-50%) translateY(12px);
+    background: #24324a;
+    color: #fff;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s, transform .18s;
+    z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+
+  [hidden] { display: none !important; }
+  .status-row { cursor: pointer; }
+  .wall-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .group-tabs { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+  .group-tab {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .group-tab:hover { background: #eef2f8; color: var(--text); }
+  .group-tab.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .wall-tool-wrap { margin-left: auto; display: flex; align-items: center; gap: 6px; position: relative; }
+  .toolbar-btn {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: #465469;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .toolbar-btn:hover { background: var(--field); color: var(--text); }
+  .toolbar-btn.active { border-color: #b9ccf5; background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .toolbar-btn.danger { color: #b42318; border-color: #f0c6c2; }
+  .toolbar-btn.danger:hover { background: #fff4f2; color: #912018; }
+  .toolbar-btn.icon-only { width: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .toolbar-btn.icon-only svg { width: 18px; height: 18px; display: block; }
+  .toolbar-sep { width: 1px; height: 20px; background: var(--line); margin: 0 2px; }
+  .add-menu {
+    display: none;
+    position: absolute;
+    top: 36px;
+    right: 0;
+    width: 172px;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 10px 28px rgba(16, 32, 64, .14);
+    z-index: 8;
+  }
+  .add-menu.open { display: block; }
+  .add-menu button {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    padding: 8px 10px;
+    text-align: left;
+    font: inherit;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .add-menu button:hover { background: var(--field); }
+  .wall-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .wall-summary span { color: #96a2b4; }
+  .wall-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .wall-tile {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    transition: border-color .14s, box-shadow .14s, transform .14s;
+    cursor: pointer;
+  }
+  .wall-tile:hover { border-color: #b9ccf5; transform: translateY(-1px); }
+  .wall-tile.selected { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(37, 99, 235, .14), var(--shadow-card); }
+  .wall-preview {
+    position: relative;
+    height: 152px;
+    background: linear-gradient(135deg, #dbe8fa, #eef6fb);
+    overflow: hidden;
+  }
+  .wall-preview.dark { background: linear-gradient(135deg, #1e293b, #334155); }
+  .wall-preview.blue { background: linear-gradient(135deg, #dbeafe, #e0f2fe); }
+  .wall-preview.warm { background: linear-gradient(135deg, #ffedd5, #fef3c7); }
+  .wall-preview .screen {
+    position: absolute;
+    inset: 20px 26px 0;
+    border-radius: 8px 8px 0 0;
+    background: rgba(255, 255, 255, .78);
+    border: 1px solid rgba(255, 255, 255, .85);
+    box-shadow: 0 8px 22px rgba(16, 32, 64, .12);
+    padding: 10px;
+  }
+  .wall-preview.dark .screen { background: rgba(15, 23, 42, .82); border-color: rgba(71, 85, 105, .6); }
+  .wall-preview .art-bar { height: 6px; border-radius: 3px; background: #93b4ea; margin-bottom: 7px; width: 44%; }
+  .wall-preview .art-line { height: 4px; border-radius: 2px; background: #cbd8ec; margin-bottom: 5px; }
+  .wall-preview .art-line.short { width: 60%; }
+  .wall-preview.dark .art-bar { background: #60a5fa; }
+  .wall-preview.dark .art-line { background: #334155; }
+  .wall-preview .badge { top: 10px; left: 10px; }
+  .wall-preview .badge.connected { color: #0c7a4f; background: #e8f7f0; }
+  .wall-preview .badge.idle { color: #4b5c75; }
+  .wall-grid.selecting .wall-preview .badge { display: none; }
+  .tile-check {
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1.5px solid #9fb2cf;
+    border-radius: 6px;
+    background: #fff;
+    color: #fff;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 2;
+    box-shadow: 0 2px 6px rgba(16, 32, 64, .12);
+  }
+  .wall-grid.selecting .tile-check { display: flex; }
+  .wall-tile.selected .tile-check { background: var(--brand); border-color: var(--brand); }
+  .wall-tile .card-menu-btn { top: 10px; right: 10px; }
+  .wall-tile-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .wall-tile-info { min-width: 0; flex: 1; }
+  .wall-tile-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wall-tile-meta { margin-top: 2px; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile-icon-btn {
+    width: 28px;
+    height: 26px;
+    border: 1px solid #dce5f2;
+    border-radius: 8px;
+    background: #f1f5fb;
+    color: #4b5c75;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .tile-icon-btn:hover { background: #e4ecf8; }
+  .tile-icon-btn svg { width: 14px; height: 14px; }
+  .wall-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .batch-btn {
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: #465469;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .batch-btn:hover { background: var(--field); color: var(--text); }
+  .batch-btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+  .focus-view { display: none; }
+  .focus-view.active { display: block; }
+  .focus-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .focus-head .section-title { font-size: 16px; }
+  .back-btn {
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: #465469;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .back-btn:hover { background: var(--field); color: var(--text); }
+  .focus-rail { display: flex; gap: 8px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 2px; }
+  .focus-thumb {
+    position: relative;
+    width: 132px;
+    height: 70px;
+    flex: 0 0 auto;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #1e293b, #334155);
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+  }
+  .focus-thumb.blue { background: linear-gradient(135deg, #dbeafe, #e0f2fe); }
+  .focus-thumb.warm { background: linear-gradient(135deg, #ffedd5, #fef3c7); }
+  .focus-thumb.active { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(37, 99, 235, .16); }
+  .focus-thumb .thumb-label {
+    position: absolute;
+    left: 6px;
+    bottom: 5px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(15, 23, 42, .55);
+    color: #fff;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .focus-thumb.blue .thumb-label, .focus-thumb.warm .thumb-label { background: rgba(255, 255, 255, .78); color: #334155; }
+  .focus-stage {
+    position: relative;
+    height: 350px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #1e293b, #334155);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-card);
+  }
+  .focus-screen {
+    position: relative;
+    width: 84%;
+    height: 82%;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, .5);
+    background: #0f172a;
+    padding: 18px;
+    overflow: hidden;
+  }
+  .focus-screen .fs-bar { width: 34%; height: 8px; border-radius: 4px; background: #60a5fa; margin-bottom: 10px; }
+  .focus-screen .fs-line { height: 5px; border-radius: 3px; background: #334155; margin-bottom: 7px; }
+  .focus-screen .fs-line.short { width: 58%; }
+  .focus-status {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .92);
+    color: #0c7a4f;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .focus-status .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .focus-status.controlling { background: #e8f7f0; }
+  .focus-hint { position: absolute; right: 12px; bottom: 10px; color: #cbd5e1; font-size: 11px; }
+  .focus-controls { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .control-btn {
+    height: 34px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    color: #465469;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .control-btn:hover { background: var(--field); color: var(--text); }
+  .control-btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+  .control-btn.primary:hover { background: #1d4ed8; }
+  .control-btn.active { background: #e8f7f0; border-color: #9ed6ba; color: #0c7a4f; font-weight: 600; }
+  .control-btn.danger { background: #d92d20; border-color: #d92d20; color: #fff; font-weight: 600; }
+  .control-btn.danger:hover { background: #b42318; }
+  .control-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .focus-stage.offline { background: linear-gradient(135deg, #334155, #475569); }
+  .focus-stage.offline .focus-screen { filter: grayscale(1); opacity: .45; }
+  .focus-status.offline { color: #68758a; }
+  .display-tabs {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, .55);
+    z-index: 2;
+  }
+  .display-tabs[hidden] { display: none !important; }
+  .display-tab {
+    height: 24px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #cbd5e1;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .display-tab.active { background: rgba(255, 255, 255, .92); color: #1e293b; font-weight: 600; }
+  .session-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+  .session-tools-label {
+    margin-right: 2px;
+    color: #7d8ba0;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .session-tool {
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    color: #465469;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .session-tool:hover { background: var(--field); color: var(--text); }
+  .session-tool.active { background: var(--success-soft); border-color: #9ed6ba; color: #0c7a4f; font-weight: 600; }
+  .session-tool:disabled { opacity: .45; cursor: not-allowed; }
+  .network-panel {
+    position: absolute;
+    top: 54px;
+    right: 0;
+    bottom: 0;
+    width: min(360px, 90%);
+    padding: 18px;
+    border-left: 1px solid var(--line);
+    background: #fff;
+    box-shadow: -12px 0 32px rgba(16, 32, 64, .12);
+    z-index: 35;
+    transform: translateX(102%);
+    visibility: hidden;
+    transition: transform .2s ease, visibility .2s;
+    overflow-y: auto;
+  }
+  .network-panel.open { transform: translateX(0); visibility: visible; }
+  .network-panel .focus-head { margin-bottom: 4px; }
+  .network-panel .focus-head .icon-btn { margin-left: auto; }
+  .net-card {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--field);
+  }
+  .net-card-title { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 8px; }
+  .net-card-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+  .net-metric {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .net-metric b { color: var(--text); font-weight: 500; text-align: right; }
+  .settings-panel[hidden] { display: none !important; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 64px; flex-basis: 64px; padding: 16px 8px 10px; align-items: center; }
+    .brand { padding: 2px 0 16px; }
+    .brand-name, .nav-item span.label, .more-btn span.label, .status-row .status-text,
+    .status-row .version, .controlled-card .label, .controlled-card .chev, .nav-label { display: none; }
+    .nav-item { justify-content: center; padding: 0; }
+    .nav-item .unread-badge { position: absolute; margin: -18px 0 0 22px; }
+    .controlled-card { padding: 9px; }
+    .more-btn { justify-content: center; }
+    .status-row { justify-content: center; padding: 6px 0; }
+    .content { padding: 2px 18px 22px; }
+    .appbar { padding: 0 18px; }
+    .pagehead { padding: 10px 18px 14px; }
+    .device-grid, .wall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .local-grid { grid-template-columns: 1fr; }
+    .wall-tool-wrap { margin-left: 0; flex-wrap: wrap; }
+  }
+  @media (max-width: 700px) {
+    .device-grid, .wall-grid { grid-template-columns: 1fr; }
+    .settings-layout { grid-template-columns: 1fr; }
+  }
+
+  /* 二级侧栏与顶部消息/更多 */
+  .nav-group { margin-top: 6px; }
+  .nav-parent {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #77869b;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .nav-parent:hover { background: #f4f7fb; color: var(--text); }
+  .nav-parent svg { width: 15px; height: 15px; flex: 0 0 15px; color: #8c9ab0; }
+  .nav-caret { margin-left: auto; font-size: 10px; color: #9aa7b8; transition: transform .16s; }
+  .nav-group.collapsed .nav-caret { transform: rotate(-90deg); }
+  .nav-children { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+  .nav-group.collapsed .nav-children { display: none; }
+  .nav-subitem { height: 34px; padding-left: 30px; font-size: 12.5px; }
+  .nav-subitem svg { width: 16px; height: 16px; flex: 0 0 16px; color: #8c9ab0; }
+  .nav-subitem.active svg { color: var(--brand); }
+  .device-link { height: 31px; padding: 0 8px 0 26px; gap: 6px; font-size: 11.5px; }
+  .device-link .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .device-link .platform-icon { width: 13px; height: 13px; flex: 0 0 13px; color: #7c8ba1; }
+  .device-link:hover .platform-icon { color: #5b6b82; }
+  .conn-icon { width: 13px; height: 13px; flex: 0 0 13px; margin-left: auto; color: var(--brand); }
+  .status-dot-mini { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #b8c2d0; }
+  .status-dot-mini.online,
+  .status-dot-mini.connected { background: var(--success); }
+  .status-dot-mini.offline { background: #b8c2d0; }
+  .nav-count {
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: #f1f4f9;
+    color: #8795a9;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .nav-item.active .nav-count { background: rgba(37, 99, 235, .12); color: var(--brand); }
+
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .anchor { position: relative; }
+  .top-action {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: #465469;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .top-action:hover { background: #f7f9fc; color: var(--text); }
+  .top-action svg { width: 16px; height: 16px; color: #6e7d93; }
+  .top-action:focus-visible { outline: 2px solid #a9c4ff; outline-offset: 2px; }
+  .top-action::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translate(-50%, -4px);
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #1f2a3d;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.1;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .14s, transform .14s, visibility .14s;
+    z-index: 30;
+  }
+  .top-action::before {
+    content: "";
+    position: absolute;
+    top: calc(100% + 3px);
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-bottom-color: #1f2a3d;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .14s, visibility .14s;
+    z-index: 31;
+  }
+  .top-action:hover::after,
+  .top-action:focus::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+  .top-action:hover::before,
+  .top-action:focus::before { opacity: 1; visibility: visible; }
+  .top-action.open::after,
+  .top-action.open::before { opacity: 0; visibility: hidden; }
+  .top-action.open { border-color: #a9c4ff; background: var(--brand-soft); color: var(--brand); }
+  .top-action.open svg { color: var(--brand); }
+  .top-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border: 2px solid var(--canvas);
+    border-radius: 10px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .top-menu {
+    position: absolute;
+    top: 42px;
+    right: 0;
+    min-width: 190px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 14px 34px rgba(16, 32, 64, .16);
+    display: none;
+    z-index: 40;
+  }
+  .top-menu.open { display: block; }
+  .top-menu button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: transparent;
+    text-align: left;
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .top-menu button:hover { background: var(--field); }
+  .top-menu button svg { width: 16px; height: 16px; color: #7c8ba1; }
+  .top-menu .shortcut { margin-left: auto; color: #a3adbc; font-size: 11px; }
+  .messages-pop { width: 340px; padding: 0; overflow: hidden; }
+  .messages-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 700;
+  }
+  .messages-head button {
+    width: auto;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .messages-head button:hover { background: #e1ecff; }
+  .msg-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #eef2f8;
+    cursor: pointer;
+  }
+  .msg-item:last-child { border-bottom: 0; }
+  .msg-item:hover { background: #f8faff; }
+  .msg-dot { width: 7px; height: 7px; flex: 0 0 7px; margin-top: 5px; border-radius: 50%; background: #d6deea; }
+  .msg-item.unread .msg-dot { background: var(--brand); }
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-title { margin-bottom: 3px; font-size: 12.5px; font-weight: 600; }
+  .msg-item:not(.unread) .msg-title { color: #5d6b80; font-weight: 500; }
+  .msg-desc { color: var(--muted); font-size: 11px; line-height: 1.55; }
+  .msg-time { margin-left: auto; color: #9aa7b8; font-size: 10px; white-space: nowrap; }
+  .messages-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 14px;
+    border-top: 1px solid var(--line);
+    background: #fafcff;
+  }
+  .messages-foot button {
+    width: auto;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--brand);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .messages-foot button:hover { background: var(--brand-soft); }
+
+  /* 设置页平铺在内容区 */
+  .settings-page { max-width: 860px; margin: 0 auto; }
+  .settings-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 16px; }
+  .settings-head .card-title { font-size: 17px; }
+  .settings-stack { display: flex; flex-direction: column; gap: 16px; }
+  .settings-stack[hidden] { display: none !important; }
+  .settings-group-title { margin: 0 2px 7px; color: #7d8ba0; font-size: 11px; font-weight: 600; }
+  .settings-card {
+    padding: 2px 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
+  }
+  .settings-card .setting-row { padding: 13px 0; }
+  .settings-actions {
+    position: sticky;
+    bottom: -26px;
+    z-index: 3;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 0 28px;
+    background: var(--canvas);
+  }
+  .settings-row-control { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  .settings-inline-btn {
+    height: 32px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: #465469;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .settings-inline-btn:hover { background: var(--field); color: var(--text); }
+  .settings-inline-btn.danger { color: #b42318; border-color: #f0c6c2; }
+  .setting-toggle .toggle-label { min-width: 38px; }
+  .section-note { color: var(--muted); font-size: 12px; margin: -2px 0 16px; }
+
+  @media (max-width: 900px) {
+    .nav-parent { justify-content: center; padding: 0; }
+    .nav-parent > span, .nav-caret, .device-link .label, .nav-count { display: none; }
+    .nav-subitem { justify-content: center; padding-left: 0; }
+    .top-action > span:not(.top-badge) { display: none; }
+    .top-action { padding: 0 9px; }
+    .messages-pop { width: min(340px, calc(100vw - 80px)); }
+  }
+
+  /* 监控墙入口按钮 */
+  .toolbar-btn.with-icon { display: inline-flex; align-items: center; gap: 6px; }
+  .toolbar-btn.with-icon svg { width: 15px; height: 15px; flex: 0 0 15px; }
+
+  /* 监控墙：固定 3×3 九宫格全屏预览，可叠加在设备库卡片样式上 */
+  .all-device-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .all-device-card {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color .14s, transform .14s, box-shadow .14s;
+  }
+  .all-device-card:hover { border-color: #c3d5f5; transform: translateY(-1px); box-shadow: 0 10px 24px rgba(16, 32, 64, .09); }
+  .all-device-card:focus-visible { outline: 2px solid #a9c4ff; outline-offset: 2px; }
+  .all-preview {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: linear-gradient(135deg, #dbe8fa, #eef6fb);
+    border-bottom: 1px solid var(--line);
+  }
+  .all-preview.dark { background: linear-gradient(135deg, #1e293b, #334155); }
+  .all-preview.blue { background: linear-gradient(135deg, #dbeafe, #e0f2fe); }
+  .all-preview.mint { background: linear-gradient(135deg, #dcfce7, #e0f2fe); }
+  .all-preview.warm { background: linear-gradient(135deg, #ffedd5, #fef3c7); }
+  .all-preview.offline { filter: grayscale(.65); opacity: .78; }
+  .ap-art {
+    position: absolute;
+    inset: 14% 8% 0;
+    border-radius: 8px 8px 0 0;
+    background: rgba(255, 255, 255, .72);
+    border: 1px solid rgba(255, 255, 255, .8);
+    padding: 4% 4% 0;
+    box-shadow: 0 8px 18px rgba(16, 32, 64, .1);
+  }
+  .all-preview.dark .ap-art { background: rgba(15, 23, 42, .78); border-color: rgba(71, 85, 105, .6); }
+  .all-preview .art-bar { height: 7%; min-height: 5px; max-height: 10px; margin-bottom: 4%; }
+  .all-preview .art-line { height: 5%; min-height: 4px; max-height: 7px; margin-bottom: 3%; }
+  .all-preview.dark .art-bar { background: #60a5fa; }
+  .all-preview.dark .art-line { background: #334155; }
+  .all-preview .status-chip {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    height: 21px;
+    padding: 0 7px;
+    font-size: 10px;
+    box-shadow: 0 2px 8px rgba(16, 32, 64, .12);
+  }
+  .all-preview .status-chip.connected { background: rgba(238, 244, 255, .95); }
+  .all-preview .status-chip.online { background: rgba(232, 247, 240, .95); }
+  .all-preview .status-chip.offline { background: rgba(241, 244, 249, .95); }
+  .preview-platform {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .9);
+    color: #5d6b80;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(16, 32, 64, .12);
+  }
+  .preview-platform svg { width: 14px; height: 14px; }
+  .all-device-main { padding: 10px 12px 11px; min-width: 0; }
+  .all-device-title-row { display: flex; align-items: center; gap: 6px; }
+  .all-device-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .all-device-meta { margin-top: 4px; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .all-device-main .device-menu-btn { width: 24px; height: 24px; flex: 0 0 24px; font-size: 14px; line-height: 1; }
+  .device-avatar {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 12px;
+    background: var(--field);
+    color: #7c8ba1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .device-avatar svg { width: 20px; height: 20px; }
+  .device-menu-btn {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #7c8ba1;
+    font: inherit;
+    cursor: pointer;
+  }
+  .device-menu-btn:hover { background: var(--field); color: var(--text); }
+
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--success-soft);
+    color: #0c7a4f;
+  }
+  .status-chip .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .status-chip.offline { background: #f1f4f9; color: #68758a; }
+  .status-chip.connected { background: var(--brand-soft); color: var(--brand); }
+  /* 全部设备（设备库管理）：无预览与控制 */
+  .device-library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .lib-card {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 14px 12px;
+    overflow: visible;
+  }
+  .lib-card .device-avatar { width: 38px; height: 38px; flex-basis: 38px; border-radius: 10px; }
+  .lib-card .all-device-main { flex: 1; min-width: 0; padding: 0; display: block; }
+  .lib-card .device-menu-btn { width: 24px; height: 24px; flex: 0 0 24px; font-size: 14px; }
+  .lib-card:hover { border-color: #c3d5f5; background: #fbfdff; }
+  .batch-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .wall-overlay.is-compact .wall-monitor-view .all-device-main { display: none; }
+  .lib-card .device-menu-btn { width: 24px; height: 24px; flex: 0 0 24px; font-size: 14px; }
+  .toolbar-btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .toolbar-btn.primary:hover { background: #1d4ed8; color: #fff; }
+  .toolbar-btn:disabled { opacity: .45; cursor: not-allowed; }
+  /* 开启监控墙：选择设备弹层 */
+  .wall-select-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 23, 42, .42);
+  }
+  .wall-select-overlay.open { display: flex; }
+  .wall-select-dialog {
+    width: min(680px, 100%);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(2, 6, 23, .3);
+    overflow: hidden;
+  }
+  .wall-select-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .wall-select-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .wall-select-sub { margin-top: 4px; color: var(--muted); font-size: 12px; }
+  .wall-select-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 20px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-content: start;
+  }
+  .wall-select-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .14s, background .14s, box-shadow .14s;
+  }
+  .wall-select-item:hover { border-color: #c3d5f5; background: #f8fbff; }
+  .wall-select-item.selected {
+    border-color: #9dbbf2;
+    background: #e9f1ff;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, .16);
+  }
+  .wall-select-item.selected:hover { border-color: #7fa5ef; background: #e3edff; }
+  .wall-select-item:focus-visible { outline: 2px solid #a9c4ff; outline-offset: 2px; }
+  .wall-select-item .device-avatar { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px; }
+  .wall-select-item .status-chip { height: 22px; padding: 0 8px; font-size: 10px; flex: 0 0 auto; }
+  .wall-select-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .wall-select-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wall-select-meta { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wall-select-foot {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--line);
+  }
+  .wall-select-hint { margin-right: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .wall-select-foot .toolbar-btn { height: 34px; padding: 0 14px; font-size: 13px; }
+  .wall-select-head .toolbar-btn { height: 32px; padding: 0 12px; font-size: 12px; flex: 0 0 auto; }
+  .toolbar-btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .toolbar-btn.primary:hover { background: #1d4ed8; color: #fff; }
+  .toolbar-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* 监控墙：从全部设备页按钮进入，全屏固定 3×3 九宫格预览 */
+  .wall-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    flex-direction: column;
+    background: #0b1324;
+    color: #e2e8f0;
+  }
+  .wall-overlay.open { display: flex; }
+  .wall-overlay-head {
+    height: 56px;
+    flex: 0 0 56px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid rgba(148, 163, 184, .18);
+    background: rgba(15, 23, 42, .96);
+  }
+  .wall-overlay-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .wall-overlay-title-icon {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 9px;
+    background: rgba(37, 99, 235, .22);
+    color: #93c5fd;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wall-overlay-title-icon svg { width: 17px; height: 17px; }
+  .wall-overlay-title { font-size: 14px; font-weight: 700; color: #f8fafc; }
+  .wall-overlay-sub { margin-top: 1px; color: #94a3b8; font-size: 11px; white-space: nowrap; }
+  .wall-overlay .wall-tool-wrap { margin-left: auto; }
+  .wall-overlay .toolbar-btn { background: rgba(30, 41, 59, .88); border-color: rgba(148, 163, 184, .28); color: #cbd5e1; }
+  .wall-overlay .toolbar-btn:hover { background: rgba(51, 65, 85, .95); color: #f8fafc; }
+  .wall-overlay .toolbar-btn.active { border-color: rgba(96, 165, 250, .55); background: rgba(37, 99, 235, .26); color: #bfdbfe; }
+  .wall-overlay .toolbar-btn.danger { color: #fca5a5; border-color: rgba(248, 113, 113, .34); }
+  .wall-overlay .toolbar-btn.danger:hover { background: rgba(127, 29, 29, .35); color: #fecaca; }
+  .wall-overlay .toolbar-sep { background: rgba(148, 163, 184, .25); }
+  .wall-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid rgba(148, 163, 184, .24);
+    border-radius: 8px;
+    background: rgba(15, 23, 42, .5);
+  }
+  .wall-page-btn {
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #cbd5e1;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .wall-page-btn:hover:not(:disabled) { background: rgba(148, 163, 184, .16); color: #f8fafc; }
+  .wall-page-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .wall-page-label { min-width: 38px; text-align: center; color: #cbd5e1; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .wall-overlay-body { flex: 1; min-height: 0; padding: 14px 18px 18px; }
+  .wall-batch-bar {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-top: 1px solid rgba(148, 163, 184, .18);
+    background: rgba(15, 23, 42, .96);
+    overflow-x: auto;
+  }
+  .wall-overlay.is-batch .wall-batch-bar { display: flex; }
+  .wall-batch-bar .count-label { flex: 0 0 auto; font-size: 12px; color: #cbd5e1; padding: 0 4px; white-space: nowrap; }
+  .wall-batch-bar .count-label b { color: #93c5fd; }
+  .wall-batch-bar .batch-btn { flex: 0 0 auto; background: rgba(30, 41, 59, .88); border-color: rgba(148, 163, 184, .28); color: #cbd5e1; }
+  .wall-batch-bar .batch-btn:hover:not(:disabled) { background: rgba(51, 65, 85, .95); color: #f8fafc; }
+  .wall-batch-bar .batch-btn.primary { background: rgba(37, 99, 235, .9); border-color: rgba(96, 165, 250, .65); color: #fff; font-weight: 600; }
+  .wall-batch-bar .batch-btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+  .wall-batch-bar .batch-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .wall-overlay .all-device-grid {
+    height: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    align-content: start;
+    gap: 10px;
+  }
+  .wall-overlay .all-device-grid[data-cols="1"] { grid-template-columns: minmax(0, 1fr); }
+  .wall-overlay .all-device-grid[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wall-overlay .all-device-grid[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wall-overlay .all-device-card {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+    align-self: start;
+    border-color: rgba(148, 163, 184, .2);
+    border-radius: 12px;
+    background: #0f172a;
+    box-shadow: none;
+    transform: none;
+  }
+  .wall-overlay .all-device-grid[data-single="true"] {
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
+  }
+  .wall-overlay .all-device-grid[data-single="true"] .all-device-card {
+    height: 100%;
+    aspect-ratio: auto;
+    align-self: stretch;
+  }
+  .wall-overlay .all-device-card:hover {
+    border-color: rgba(96, 165, 250, .6);
+    box-shadow: 0 0 0 1px rgba(96, 165, 250, .22);
+    transform: none;
+  }
+  .wall-overlay .all-device-card.selected {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, .55);
+  }
+  .wall-overlay .all-device-card.selected::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: 12px;
+    background: rgba(37, 99, 235, .16);
+    box-shadow: inset 0 0 0 2px rgba(96, 165, 250, .55);
+    pointer-events: none;
+  }
+  .wall-overlay .all-preview { position: absolute; inset: 0; width: auto; aspect-ratio: auto; border: 0; }
+  .wall-overlay .all-preview .ap-art { inset: 16% 9% 0; }
+  .wall-overlay .all-device-main {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    padding: 28px 12px 10px;
+    background: linear-gradient(180deg, rgba(2, 6, 23, 0), rgba(2, 6, 23, .88));
+  }
+  .wall-overlay .all-device-name { color: #f8fafc; }
+  .wall-overlay .all-device-meta { color: #cbd5e1; }
+  .wall-overlay .preview-platform { top: 8px; right: 8px; bottom: auto; }
+  .gc-confirm-overlay { z-index: 40; background: rgba(2, 6, 23, .55); }
+  .gc-confirm-dialog { width: min(480px, 100%); }
+  .gc-confirm-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .gc-confirm-device {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid #dbe6fa;
+    border-radius: 10px;
+    background: #f5f9ff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .gc-confirm-points { margin: 0; padding-left: 18px; color: #465469; font-size: 12px; line-height: 1.85; }
+  .gc-peers { display: flex; flex-direction: column; gap: 8px; }
+  .gc-peers-head { display: flex; align-items: center; justify-content: space-between; color: #334155; font-size: 12px; font-weight: 600; }
+  .gc-peers-head span:last-child { color: #64748b; font-weight: 500; }
+  .gc-peer-list { display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow: auto; }
+  .gc-peer-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid #dbe6fa;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    color: #334155;
+    transition: background .12s, border-color .12s;
+  }
+  .gc-peer-item:hover { border-color: #bfd4fb; background: #f8fbff; }
+  .gc-peer-item.checked { background: #e9f1ff; border-color: #2563eb; color: #1e3a8a; }
+  .gc-peer-item input { width: 14px; height: 14px; accent-color: #2563eb; margin: 0; flex: 0 0 auto; }
+  .gc-peer-icon {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    border-radius: 7px;
+    background: #eef4ff;
+    color: #2563eb;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .gc-peer-icon svg { width: 14px; height: 14px; }
+  .gc-peer-name { font-weight: 600; }
+  .gc-peer-meta { margin-left: auto; color: #64748b; font-size: 11px; white-space: nowrap; }
+  .gc-peer-empty { padding: 10px 12px; border: 1px dashed #cbd5e1; border-radius: 10px; color: #64748b; font-size: 12px; background: #f8fafc; }
+  .batch-confirm-list { display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow: auto; }
+  .batch-confirm-target {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid #dbe6fa;
+    border-radius: 10px;
+    background: #f8fbff;
+    font-size: 12px;
+    color: #334155;
+  }
+  .batch-confirm-target b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .batch-confirm-meta { margin-left: auto; color: #64748b; font-size: 11px; white-space: nowrap; }
+
+  .wall-overlay [hidden] { display: none !important; }
+  .wall-overlay.is-group .wall-monitor-only { display: none !important; }
+  .wall-master-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid rgba(74, 222, 128, .32);
+    border-radius: 999px;
+    background: rgba(34, 197, 94, .12);
+    color: #cbd5e1;
+    font-size: 12px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  .wall-master-chip strong { color: #f0fdf4; font-weight: 600; }
+  .wall-master-chip .dot,
+  .group-sync-chip .dot,
+  .group-side-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; flex: 0 0 6px; }
+  .wall-overlay .toolbar-btn.primary {
+    background: rgba(37, 99, 235, .86);
+    border-color: rgba(96, 165, 250, .6);
+    color: #fff;
+  }
+  .wall-overlay .toolbar-btn.primary:hover { background: rgba(29, 78, 216, .95); color: #fff; }
+  .wall-monitor-view,
+  .group-control-view { height: 100%; min-height: 0; }
+  .group-control-view { display: flex; gap: 14px; }
+  .group-master-card {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(96, 165, 250, .42);
+    border-radius: 14px;
+    background: #0f172a;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(96, 165, 250, .12), 0 18px 40px rgba(2, 6, 23, .35);
+  }
+  .group-master-preview { position: relative; flex: 1; min-height: 0; overflow: hidden; background: linear-gradient(135deg, #1e293b, #334155); }
+  .group-master-preview .all-preview { position: absolute; inset: 0; width: auto; aspect-ratio: auto; border: 0; }
+  .group-master-preview .all-preview .ap-art { inset: 12% 8% 0; }
+  .group-master-preview .all-preview .status-chip { background: rgba(22, 101, 52, .92); color: #dcfce7; }
+  .group-master-preview .preview-platform { top: 12px; right: 12px; }
+  .group-master-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    border-top: 1px solid rgba(148, 163, 184, .16);
+    background: rgba(15, 23, 42, .96);
+  }
+  .group-master-info { min-width: 0; }
+  .group-master-name { font-size: 14px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group-master-meta { margin-top: 2px; font-size: 11px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group-sync-chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid rgba(74, 222, 128, .3);
+    border-radius: 999px;
+    background: rgba(34, 197, 94, .12);
+    color: #bbf7d0;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .group-side {
+    flex: 0 0 252px;
+    width: 252px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .group-side-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 2px 9px;
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .group-side-count { color: #94a3b8; font-weight: 500; font-size: 11px; }
+  .group-side-list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .group-side-item {
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    padding: 0;
+    border: 1px solid rgba(148, 163, 184, .24);
+    border-radius: 10px;
+    background: #0f172a;
+    overflow: hidden;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    transition: border-color .14s, box-shadow .14s;
+  }
+  .group-side-item:hover { border-color: rgba(96, 165, 250, .65); box-shadow: 0 0 0 1px rgba(96, 165, 250, .22); }
+  .group-side-item:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+  .group-side-item .all-preview { position: absolute; inset: 0; width: auto; aspect-ratio: auto; border: 0; }
+  .group-side-item .all-preview .ap-art { inset: 16% 10% 26%; }
+  .group-side-item .preview-platform { top: 7px; right: 7px; }
+  .group-side-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 20px 9px 7px;
+    background: linear-gradient(180deg, rgba(2, 6, 23, 0), rgba(2, 6, 23, .9));
+  }
+  .group-side-name { font-size: 12px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group-side-meta { font-size: 10px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group-side-badge {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(22, 101, 52, .86);
+    color: #dcfce7;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+  .group-side-empty {
+    flex: 0 0 auto;
+    padding: 22px 12px;
+    border: 1px dashed rgba(148, 163, 184, .32);
+    border-radius: 10px;
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.6;
+    text-align: center;
+  }
+  .group-side-tip { flex: 0 0 auto; margin-top: 10px; color: #94a3b8; font-size: 11px; line-height: 1.55; }
+  @media (max-width: 980px) {
+    .group-side { flex-basis: 205px; width: 205px; }
+  }
+  @media (max-width: 760px) {
+    .group-control-view { flex-direction: column; }
+    .group-side { flex: 0 0 auto; width: auto; }
+    .group-side-list { flex-direction: row; overflow-x: auto; }
+    .group-side-item { flex: 0 0 160px; }
+  }
+
+  /* 单个设备页：不再显示其他设备与返回按钮 */
+  .device-page-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
+  @media (max-width: 700px) {
+    .all-device-grid,
+    .device-library-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="plat-windows" viewBox="0 0 24 24"><path fill="currentColor" d="M3 3.6 10.6 2.5v8.8H3zM11.7 2.3 21 1v10.3h-9.3zM3 12.4h7.6v8.8L3 20.1zM11.7 12.4H21V23l-9.3-1.3z"/></symbol>
+    <symbol id="plat-macos" viewBox="0 0 24 24"><path fill="currentColor" d="M16.7 12.7c0-2.2 1.8-3.2 1.9-3.3-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.6.8-3.3.8-.7 0-1.8-.8-2.9-.8-1.5 0-2.9.9-3.6 2.2-1.6 2.7-.4 6.7 1.1 8.9.7 1.1 1.6 2.3 2.8 2.2 1.1 0 1.6-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 2-1.1 2.7-2.2.8-1.2 1.2-2.4 1.2-2.5-.1 0-2.5-1-2.5-3.6zM14.4 6c.6-.8 1-1.8 1-2.8-1 0-2.1.7-2.7 1.5-.6.7-1.1 1.7-1 2.7 1.1.1 2.2-.6 2.7-1.4z"/></symbol>
+    <symbol id="plat-android" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.2 5.8 6.8 4M15.8 5.8 17.2 4"/><path d="M6.8 10a5.2 5.2 0 0 1 10.4 0v6.3a2 2 0 0 1-2 2H8.8a2 2 0 0 1-2-2z"/><circle cx="9.8" cy="8.4" r=".7" fill="currentColor" stroke="none"/><circle cx="14.2" cy="8.4" r=".7" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="plat-ios" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.3 5.6h3.4"/><path d="M10.8 18.5h2.4"/></symbol>
+    <symbol id="plat-linux" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c-2.2 0-3.6 1.7-3.6 4 0 1.4.3 2.4-.4 3.8-1 1.7-2 3.3-2 5.3 0 2.6 2.5 4.1 6 4.1s6-1.5 6-4.1c0-2-1-3.6-2-5.3-.7-1.4-.4-2.4-.4-3.8 0-2.3-1.4-4-3.6-4z"/><circle cx="10.2" cy="7.4" r=".6" fill="currentColor" stroke="none"/><circle cx="13.8" cy="7.4" r=".6" fill="currentColor" stroke="none"/><path d="M10.6 10.1 12 10.9l1.4-.8"/><path d="M9.6 20.1v1.4M14.4 20.1v1.4"/></symbol>
+  </defs>
+</svg>
+<div class="frame">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#0a1738"/>
+            <stop offset=".52" stop-color="#123e77"/>
+            <stop offset="1" stop-color="#10b4c8"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)"/>
+        <rect x="14" y="15" width="34" height="24" rx="5" fill="#f7fcff"/>
+        <rect x="17" y="18" width="28" height="17" rx="3" fill="#0a1738"/>
+        <path d="M23 31V22l15 10V22" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="49" cy="12" r="5" fill="#ffb454"/>
+        <circle cx="49" cy="12" r="2.4" fill="#0a1738"/>
+        <circle cx="49" cy="12" r="1" fill="#ffb454"/>
+        <rect x="28" y="39" width="6" height="5" rx="1.5" fill="#f7fcff"/>
+        <rect x="21" y="43" width="20" height="4" rx="2" fill="#f7fcff"/>
+      </svg>
+      <div class="brand-name">SteerDesk</div>
+    </div>
+
+    <div class="nav-group" id="groupAssist">
+      <button class="nav-parent" data-collapse="groupAssist" title="远程协助">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="12.5" width="4" height="6.5" rx="2"/><rect x="17" y="12.5" width="4" height="6.5" rx="2"/><path d="M19 19a4 4 0 0 1-4 2h-2"/></svg>
+        <span>远程协助</span>
+        <span class="nav-caret">▾</span>
+      </button>
+      <nav class="nav-children">
+        <button class="nav-item nav-subitem active" data-page="start" title="开始协助">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
+          <span class="label">开始协助</span>
+        </button>
+        <button class="nav-item nav-subitem" data-page="recent" title="近期连接">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
+          <span class="label">近期连接</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="nav-group" id="groupDevices">
+      <button class="nav-parent" data-collapse="groupDevices" title="我的设备">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg>
+        <span>我的设备</span>
+        <span class="nav-caret">▾</span>
+      </button>
+      <nav class="nav-children" id="deviceNav">
+        <button class="nav-item nav-subitem device-link" data-device="Dev Workstation" data-status="connected" data-platform="windows" title="Dev Workstation · Windows">
+          <span class="status-dot-mini online"></span><svg class="platform-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-windows"/></svg><span class="label">Dev Workstation</span><svg class="conn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></svg>
+        </button>
+        <button class="nav-item nav-subitem device-link" data-device="Studio Mac" data-status="connected" data-platform="macos" title="Studio Mac · macOS">
+          <span class="status-dot-mini online"></span><svg class="platform-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-macos"/></svg><span class="label">Studio Mac</span><svg class="conn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></svg>
+        </button>
+        <button class="nav-item nav-subitem device-link" data-device="Lab Linux" data-status="connected" data-platform="linux" title="Lab Linux · Linux">
+          <span class="status-dot-mini online"></span><svg class="platform-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-linux"/></svg><span class="label">Lab Linux</span><svg class="conn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></svg>
+        </button>
+        <button class="nav-item nav-subitem device-link" data-device="Android Pad" data-status="online" data-platform="android" title="Android Pad · Android">
+          <span class="status-dot-mini online"></span><svg class="platform-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-android"/></svg><span class="label">Android Pad</span>
+        </button>
+        <button class="nav-item nav-subitem device-link" data-device="Office Mini" data-status="online" data-platform="windows" title="Office Mini · Windows">
+          <span class="status-dot-mini online"></span><svg class="platform-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-windows"/></svg><span class="label">Office Mini</span>
+        </button>
+        <button class="nav-item nav-subitem" id="allDevicesNav" data-page="devices" title="全部设备">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+          <span class="label">全部设备</span>
+          <span class="nav-count">11</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="controlled-card" title="被控中 · 2 台">
+      <span class="dot"></span>
+      <span class="label">被控中 · 2 台</span>
+      <span class="chev">⌄</span>
+    </div>
+
+    <div class="side-footer">
+      <div class="status-row" id="sideStatus" title="打开网络状态">
+        <span class="status-dot"></span>
+        <span class="status-text">已连接服务器</span>
+        <span class="version">v1.5.2</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="appbar">
+      <div class="top-actions">
+        <div class="anchor">
+          <button class="top-action" id="messagesBtn" data-tooltip="消息中心" aria-label="消息中心">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+            <span class="top-badge" id="messageBadge">3</span>
+          </button>
+          <div class="top-menu messages-pop" id="messagesPanel">
+            <div class="messages-head">
+              <span>消息中心</span>
+              <button id="markRead">全部已读</button>
+            </div>
+            <div class="msg-item unread">
+              <span class="msg-dot"></span>
+              <div class="msg-body">
+                <div class="msg-title">设备「iPhone 15」已离线</div>
+                <div class="msg-desc">最近一次在线：今天 09:18，可尝试重新连接或检查对端网络。</div>
+              </div>
+              <span class="msg-time">5 分钟前</span>
+            </div>
+            <div class="msg-item unread">
+              <span class="msg-dot"></span>
+              <div class="msg-body">
+                <div class="msg-title">新版本 v1.0.0 可用</div>
+                <div class="msg-desc">修复了多显示器预览与剪贴板同步的若干问题。</div>
+              </div>
+              <span class="msg-time">09:20</span>
+            </div>
+            <div class="msg-item">
+              <span class="msg-dot"></span>
+              <div class="msg-body">
+                <div class="msg-title">临时密码已更新</div>
+                <div class="msg-desc">本机随机密码已刷新，旧邀请码失效。</div>
+              </div>
+              <span class="msg-time">昨天</span>
+            </div>
+            <div class="msg-item unread">
+              <span class="msg-dot"></span>
+              <div class="msg-body">
+                <div class="msg-title">反馈回复：远程文件传输</div>
+                <div class="msg-desc">你提交的问题已定位，将在下个版本中优化。</div>
+              </div>
+              <span class="msg-time">12月12日</span>
+            </div>
+            <div class="messages-foot">
+              <span class="hint">点击条目标为已读</span>
+              <button id="loadMoreMsgs">加载更多</button>
+            </div>
+          </div>
+        </div>
+        <div class="anchor">
+          <button class="top-action" id="moreBtn" data-tooltip="菜单" aria-label="菜单">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="top-menu" id="moreMenu">
+            <button id="openSettings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+              <span>设置</span><span class="shortcut">⌘,</span>
+            </button>
+            <button onclick="toast('打开「关于 SteerDesk」')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              <span>关于 SteerDesk</span>
+            </button>
+            <button onclick="toast('正在检查更新…')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+              <span>检查更新</span>
+            </button>
+            <button onclick="toast('打开「反馈与诊断」')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>反馈与诊断</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <header class="pagehead">
+      <div class="page-title" id="pageTitle">开始协助</div>
+    </header>
+
+    <div class="content">
+      <!-- 开始协助：连接远程设备 + 本机被控 -->
+      <section class="page active" id="page-start">
+        <div class="connect-mode-row">
+          <div class="segmented" id="modeSwitch" title="连接方式">
+            <button class="active" data-mode="id">ID 连接</button>
+            <button data-mode="ip">IP 连接</button>
+          </div>
+        </div>
+        <div class="card connect-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">连接远程设备</div>
+              <div class="card-sub" id="connectSub">输入对方设备的 9 位 ID 和连接密码，即可开始远程控制</div>
+            </div>
+          </div>
+          <div class="connect-row">
+            <label class="input-wrap" id="connectInputWrap">
+              <span class="input-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+              </span>
+              <input id="connectInput" inputmode="numeric" maxlength="11" placeholder="请输入 9 位设备 ID" aria-label="对端设备 ID">
+            </label>
+            <button class="primary-btn" id="connectBtn">连接</button>
+            <button class="add-device-btn" id="addDeviceBtn" title="保存到设备库">添加到设备</button>
+          </div>
+          <div class="connect-meta">
+            <span class="view-only" id="viewOnly">
+              <span class="switch"></span>
+              仅观看
+            </span>
+            <span class="hint" id="connectHint">仅观看模式下不会向远端发送键盘和鼠标操作</span>
+            <span class="meta-grow"></span>
+            <span class="hint">按 Enter 快速连接</span>
+          </div>
+        </div>
+
+        <div class="card local-card">
+          <div class="local-head">
+            <div class="card-title">本机被控</div>
+            <span class="pill ok" id="localStatus"><span class="dot"></span>可被连接</span>
+            <span class="invite-tag" id="inviteTag" hidden>临时密码有效</span>
+          </div>
+          <div class="local-grid">
+            <div>
+              <div class="field-label">
+                <span id="addressLabel">本机 ID</span>
+                <span class="field-label-actions" id="lanActions" hidden>
+                  <button class="field-mini-btn" title="切换局域网地址" onclick="toast('切换局域网地址：Wi‑Fi / 有线')">切换 IP</button>
+                  <button class="field-mini-btn" title="编辑监听端口" onclick="toast('编辑监听端口（默认 52888）')">编辑端口</button>
+                </span>
+              </div>
+              <div class="field-box">
+                <div class="field-value" id="addressValue">123 456 789</div>
+                <button class="text-btn" title="复制" onclick="toast('已复制到剪贴板')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+                  复制
+                </button>
+              </div>
+            </div>
+            <div>
+              <div class="field-label">
+                <span id="secretType" class="secret-type">固定密码 ⌄</span>
+              </div>
+              <div class="field-box">
+                <div class="field-value masked" id="passwordValue">••••••</div>
+                <button class="icon-btn" id="eyeBtn" title="显示密码">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="icon-btn" title="刷新随机密码" onclick="toast('已生成新的随机密码')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+                </button>
+                <button class="icon-btn" title="修改密码" onclick="toast('打开修改密码')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></svg>
+                </button>
+                <button class="text-btn" title="复制密码" onclick="toast('已复制密码')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+                  复制
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 近期连接：主控/被控记录 -->
+      <section class="page" id="page-recent">
+        <div class="section-head">
+          <div class="section-title">连接记录</div>
+          <div class="segmented" id="historySwitch">
+            <button class="active" data-history="out">主控记录</button>
+            <button data-history="in">被控记录</button>
+          </div>
+          <select class="select" aria-label="设备分组">
+            <option>全部设备</option>
+            <option>办公室</option>
+            <option>家庭</option>
+            <option>实验室</option>
+          </select>
+        </div>
+
+        <div class="device-grid" id="deviceGrid">
+          <article class="device-card" onclick="toast('连接 Dev Workstation')">
+            <div class="thumb dark">
+              <div class="thumb-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+              </div>
+              <span class="badge"><span class="dot"></span>在线</span>
+              <button class="card-menu-btn" title="更多操作" onclick="event.stopPropagation();toast('打开设备菜单：别名 / 分组 / 密码 / 删除')">…</button>
+            </div>
+            <div class="device-body">
+              <div class="device-info">
+                <div class="device-name">Dev Workstation</div>
+                <div class="device-id">987 654 321</div>
+              </div>
+              <div class="device-actions">
+                <button class="mini-btn" title="仅观看" onclick="event.stopPropagation();toast('以仅观看模式连接')">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>
+                </button>
+                <button class="mini-btn primary" title="连接" onclick="event.stopPropagation();toast('连接 Dev Workstation')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <article class="device-card" onclick="toast('连接 Android Pad')">
+            <div class="thumb blue">
+              <div class="thumb-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="badge"><span class="dot"></span>在线</span>
+              <button class="card-menu-btn" title="更多操作" onclick="event.stopPropagation();toast('打开设备菜单')">…</button>
+            </div>
+            <div class="device-body">
+              <div class="device-info">
+                <div class="device-name">Android Pad</div>
+                <div class="device-id">246 813 579</div>
+              </div>
+              <div class="device-actions">
+                <button class="mini-btn" title="仅观看" onclick="event.stopPropagation();toast('以仅观看模式连接')">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>
+                </button>
+                <button class="mini-btn primary" title="连接" onclick="event.stopPropagation();toast('连接 Android Pad')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <article class="device-card" onclick="toast('连接 iPhone 15')">
+            <div class="thumb warm">
+              <div class="thumb-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="badge offline"><span class="dot"></span>离线</span>
+              <button class="card-menu-btn" title="更多操作" onclick="event.stopPropagation();toast('打开设备菜单')">…</button>
+            </div>
+            <div class="device-body">
+              <div class="device-info">
+                <div class="device-name">iPhone 15</div>
+                <div class="device-id">135 792 468</div>
+              </div>
+              <div class="device-actions">
+                <button class="mini-btn" title="仅观看" onclick="event.stopPropagation();toast('以仅观看模式连接')">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>
+                </button>
+                <button class="mini-btn primary" title="连接" onclick="event.stopPropagation();toast('连接 iPhone 15')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 全部设备：纯设备库管理（分组、添加、设备管理、排序），不含预览、批量操作与控制 -->
+      <section class="page" id="page-devices">
+        <div class="section-note" id="devicesNote" style="margin:-2px 0 10px;">共 11 台设备 · 3 台已连接 · 7 台在线；设备库负责分组、添加与设备管理，点击卡片进入单个设备页，可拖拽调整顺序；点击「开启监控墙」选择设备后进入多设备工作区，监控墙内提供实时预览、翻页与批量操作；上次选择会自动记住。</div>
+        <div class="wall-toolbar">
+          <div class="group-tabs" id="groupTabs">
+            <button class="group-tab active" data-group="all">全部设备 11</button>
+            <button class="group-tab" data-group="office">办公室 3</button>
+            <button class="group-tab" data-group="home">家庭 4</button>
+            <button class="group-tab" data-group="lab">实验室 4</button>
+            <button class="group-tab" onclick="toast('管理分组：重命名 / 删除')">＋ 管理分组</button>
+          </div>
+          <div class="wall-tool-wrap">
+            <button class="toolbar-btn primary" id="openWallBtn" title="选择设备并开启监控墙">开启监控墙</button>
+            <span class="toolbar-sep"></span>
+            <button class="toolbar-btn" id="addBtn">＋ 添加 ▾</button>
+            <div class="add-menu" id="addMenu">
+              <button onclick="toast('通过设备 ID 添加：ID / 密码 / 分组')">通过设备 ID 添加</button>
+              <button onclick="toast('通过 IP 添加：地址 / 直连密码 / 分组')">通过 IP 添加</button>
+              <button onclick="toast('从近期连接勾选导入设备')">从近期连接导入</button>
+            </div>
+          </div>
+        </div>
+        <div class="device-library-grid" id="allDeviceGrid">
+          <article class="all-device-card lib-card" data-group="office" data-device="Dev Workstation" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-windows"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">Dev Workstation</div>
+              <div class="all-device-meta">Windows · 987 654 321 · 办公室</div>
+            </div>
+            <span class="status-chip connected"><span class="dot"></span>已连接</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+          <article class="all-device-card lib-card" data-group="home" data-device="Studio Mac" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-macos"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">Studio Mac</div>
+              <div class="all-device-meta">macOS · 864 209 753 · 家庭</div>
+            </div>
+            <span class="status-chip connected"><span class="dot"></span>已连接</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+          <article class="all-device-card lib-card" data-group="lab" data-device="Lab Linux" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-linux"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">Lab Linux</div>
+              <div class="all-device-meta">Linux · 753 951 246 · 实验室</div>
+            </div>
+            <span class="status-chip connected"><span class="dot"></span>已连接</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+          <article class="all-device-card lib-card" data-group="home" data-device="Android Pad" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-android"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">Android Pad</div>
+              <div class="all-device-meta">Android · 246 813 579 · 家庭</div>
+            </div>
+            <span class="status-chip online"><span class="dot"></span>在线</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+          <article class="all-device-card lib-card" data-group="office" data-device="Office Mini" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-windows"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">Office Mini</div>
+              <div class="all-device-meta">Windows · 321 654 987 · 办公室</div>
+            </div>
+            <span class="status-chip online"><span class="dot"></span>在线</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+          <article class="all-device-card lib-card" data-group="lab" data-device="Build Server" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-linux"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">Build Server</div>
+              <div class="all-device-meta">Linux · 456 789 123 · 实验室</div>
+            </div>
+            <span class="status-chip online"><span class="dot"></span>在线</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+          <article class="all-device-card lib-card" data-group="lab" data-device="QA Phone" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-android"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">QA Phone</div>
+              <div class="all-device-meta">Android · 654 987 321 · 实验室</div>
+            </div>
+            <span class="status-chip online"><span class="dot"></span>在线</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+          <article class="all-device-card lib-card" data-group="home" data-device="Design Studio" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-macos"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">Design Studio</div>
+              <div class="all-device-meta">macOS · 789 123 456 · 家庭</div>
+            </div>
+            <span class="status-chip online"><span class="dot"></span>在线</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+          <article class="all-device-card lib-card" data-group="lab" data-device="Demo Mac" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-macos"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">Demo Mac</div>
+              <div class="all-device-meta">macOS · 258 369 147 · 实验室</div>
+            </div>
+            <span class="status-chip online"><span class="dot"></span>在线</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+          <article class="all-device-card lib-card" data-group="office" data-device="Field iPhone" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-ios"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">Field iPhone</div>
+              <div class="all-device-meta">iOS · 369 147 258 · 办公室</div>
+            </div>
+            <span class="status-chip online"><span class="dot"></span>在线</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+          <article class="all-device-card lib-card" data-group="home" data-device="iPhone 15" tabindex="0">
+            <div class="device-avatar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-ios"/></svg>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-name">iPhone 15</div>
+              <div class="all-device-meta">iOS · 135 792 468 · 家庭</div>
+            </div>
+            <span class="status-chip offline"><span class="dot"></span>离线</span>
+            <button class="device-menu-btn" title="设备管理" onclick="event.stopPropagation();toast('设备管理：别名 / 分组 / 移除')">…</button>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- 单个设备：预览与控制，不显示其他设备与返回按钮 -->
+      <section class="page" id="page-device">
+        <div class="device-page-head">
+          <span class="pill ok" id="devicePill"><span class="dot"></span>已连接</span>
+          <span class="hint" id="deviceMeta">987 654 321 · 办公室</span>
+          <span class="hint" id="focusSub">只读预览 · 点击“接管操控”后才发送键鼠</span>
+        </div>
+        <div class="focus-stage">
+          <span class="focus-status" id="focusStatus"><span class="dot"></span>只读预览</span>
+          <div class="display-tabs" id="displayTabs" aria-label="显示器切换">
+            <button class="display-tab active" data-display="主屏">主屏</button>
+            <button class="display-tab" data-display="副屏">副屏</button>
+          </div>
+          <div class="focus-screen">
+            <div class="fs-bar"></div>
+            <div class="fs-line"></div>
+            <div class="fs-line"></div>
+            <div class="fs-line short"></div>
+            <div class="fs-line"></div>
+            <div class="fs-line short"></div>
+          </div>
+          <span class="focus-hint">按 ⌘/Ctrl + Shift + Esc 释放操控 · 切到其他应用自动暂停输入</span>
+        </div>
+        <div class="focus-controls">
+          <button class="control-btn primary" id="controlBtn">接管操控</button>
+          <button class="control-btn" id="deviceGroupControlBtn" title="选择其他设备并开启群控">开启群控</button>
+          <button class="control-btn" id="fullscreenBtn">全屏</button>
+          <button class="control-btn" id="openSessionBtn">打开独立会话窗口</button>
+          <button class="control-btn" id="disconnectBtn">断开连接</button>
+        </div>
+        <div class="session-tools" id="sessionTools">
+          <span class="session-tools-label">会话工具</span>
+          <button class="session-tool" data-tool="精简模式" data-toggle>精简模式</button>
+          <button class="session-tool" data-tool="仅观看" data-toggle>仅观看</button>
+          <button class="session-tool" data-tool="隐私屏" data-toggle>隐私屏</button>
+          <button class="session-tool active" data-tool="音频" data-toggle>音频</button>
+          <button class="session-tool" data-tool="麦克风" data-toggle>麦克风</button>
+          <button class="session-tool" data-tool="发送文件">发送文件</button>
+          <button class="session-tool active" data-tool="剪贴板同步" data-toggle>剪贴板同步</button>
+          <button class="session-tool" data-tool="快捷键">快捷键</button>
+          <button class="session-tool" data-tool="游戏鼠标" data-toggle>游戏鼠标</button>
+          <button class="session-tool" data-tool="视频设置">视频设置</button>
+          <button class="session-tool" data-tool="连接统计">连接统计</button>
+        </div>
+      </section>
+
+      <!-- 设置：由顶部“更多 → 设置”进入，内容平铺在主内容区 -->
+      <section class="page" id="page-settings">
+        <div class="settings-page">
+          <div class="settings-head">
+            <div class="card-sub">设置内容直接平铺在主内容区，保存后立即生效</div>
+            <div class="segmented" id="settingsTabs" title="设置分类">
+              <button class="active" data-settings-tab="general">常规</button>
+              <button data-settings-tab="wall">监控墙</button>
+            </div>
+          </div>
+
+          <div class="settings-stack" id="settings-general">
+            <div>
+              <div class="settings-group-title">界面</div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">界面语言</div>
+                    <div class="setting-desc">显示语言与本地化格式</div>
+                  </div>
+                  <select class="input-preview"><option>简体中文</option><option>English</option></select>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">主题模式</div>
+                    <div class="setting-desc">跟随系统，或固定使用浅色 / 深色主题</div>
+                  </div>
+                  <select class="input-preview"><option>跟随系统</option><option>浅色</option><option>深色</option></select>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">沉浸式全屏</div>
+                    <div class="setting-desc">远程画面全屏时隐藏本地窗口标题栏与边框</div>
+                  </div>
+                  <span class="view-only setting-toggle" data-name="沉浸式全屏" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已关闭</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">渲染后端</div>
+                    <div class="setting-desc">界面渲染方式，异常时可切换到软件渲染</div>
+                  </div>
+                  <select class="input-preview"><option>自动选择</option><option>OpenGL</option><option>Metal</option><option>软件渲染</option></select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="settings-group-title">视频</div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">视频编码</div>
+                    <div class="setting-desc">优先使用的视频编解码器，对端不支持时自动回退</div>
+                  </div>
+                  <select class="input-preview"><option>H.264</option><option>H.265</option><option>AV1</option></select>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">低负载编码</div>
+                    <div class="setting-desc">降低编码开销，适合低性能设备或高帧率场景</div>
+                  </div>
+                  <span class="view-only setting-toggle" data-name="低负载编码" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已关闭</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">最小化时暂停视频</div>
+                    <div class="setting-desc">主窗口最小化或隐藏到托盘时停止拉取远程画面</div>
+                  </div>
+                  <span class="view-only setting-toggle on" data-name="最小化时暂停视频" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已开启</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">使用远程光标</div>
+                    <div class="setting-desc">在远程画面中显示被控端的鼠标指针样式</div>
+                  </div>
+                  <span class="view-only setting-toggle on" data-name="使用远程光标" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已开启</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">自动虚拟显示器</div>
+                    <div class="setting-desc">被控端没有物理显示器时自动创建虚拟屏幕</div>
+                  </div>
+                  <span class="view-only setting-toggle on" data-name="自动虚拟显示器" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已开启</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="settings-group-title">网络连接</div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">连接模式</div>
+                    <div class="setting-desc">控制本机允许通过 ID、IP 或两者发起连接</div>
+                  </div>
+                  <select class="input-preview"><option>ID / IP 双模式</option><option>仅 ID 连接</option><option>仅 IP 直连</option></select>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">监听所有网卡</div>
+                    <div class="setting-desc">允许局域网外设备访问本机，建议仅在可信网络中开启</div>
+                  </div>
+                  <span class="view-only setting-toggle" data-name="监听所有网卡" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已关闭</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">第三方网络时间校验</div>
+                    <div class="setting-desc">使用 Roughtime 校验连接握手时间，提升抗重放能力</div>
+                  </div>
+                  <span class="view-only setting-toggle on" data-name="第三方网络时间校验" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已开启</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">强制中继连接</div>
+                    <div class="setting-desc">始终通过服务器中继转发流量，不使用 P2P 直连</div>
+                  </div>
+                  <span class="view-only setting-toggle" data-name="强制中继连接" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已关闭</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">信令服务器</div>
+                    <div class="setting-desc">设备发现与连接协商使用的服务器</div>
+                  </div>
+                  <div class="settings-row-control">
+                    <select class="input-preview"><option>默认服务器</option><option>自建服务器</option></select>
+                    <button class="settings-inline-btn" onclick="toast('打开信令服务器配置：地址 / 端口 / 证书')">管理</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">网络代理</div>
+                    <div class="setting-desc">连接信令服务器与中继服务时使用的代理</div>
+                  </div>
+                  <select class="input-preview"><option>不使用代理</option><option>跟随系统</option><option>手动设置</option></select>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">代理地址</div>
+                    <div class="setting-desc">仅“手动设置”代理时生效，例如 http://127.0.0.1:7890</div>
+                  </div>
+                  <input class="input-preview" placeholder="http://host:port" aria-label="代理地址">
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="settings-group-title">隐私保护</div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">剪贴板同步</div>
+                    <div class="setting-desc">允许双向同步文本、图片和文件</div>
+                  </div>
+                  <span class="view-only setting-toggle on" data-name="剪贴板同步" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已开启</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">仅在控制端播放音频</div>
+                    <div class="setting-desc">被控端不播放远端声音，避免本机与远端同时出声</div>
+                  </div>
+                  <span class="view-only setting-toggle on" data-name="仅在控制端播放音频" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已开启</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">采集所有音频输出</div>
+                    <div class="setting-desc">同时采集系统声音与应用声音，占用的带宽略高</div>
+                  </div>
+                  <span class="view-only setting-toggle" data-name="采集所有音频输出" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已关闭</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">接收远端麦克风</div>
+                    <div class="setting-desc">选择被控端音频输入设备，用于语音沟通</div>
+                  </div>
+                  <button class="settings-inline-btn" onclick="toast('打开远端麦克风设备配置')">配置</button>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">连接时自动开启隐私屏</div>
+                    <div class="setting-desc">有控制端连接本机时自动隐藏本地显示内容</div>
+                  </div>
+                  <span class="view-only setting-toggle" data-name="连接时自动开启隐私屏" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已关闭</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">隐私屏模式</div>
+                    <div class="setting-desc">被控端隐私屏开启时本地屏幕的显示方式</div>
+                  </div>
+                  <select class="input-preview"><option>跟随系统</option><option>覆盖窗口</option><option>黑屏</option><option>关闭显示器</option></select>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">允许被控时解锁隐私屏</div>
+                    <div class="setting-desc">本机用户可在本地通过密码暂时关闭隐私屏</div>
+                  </div>
+                  <span class="view-only setting-toggle on" data-name="允许被控时解锁隐私屏" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已开启</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">断开时锁定屏幕</div>
+                    <div class="setting-desc">远程会话结束后自动锁定被控端系统屏幕</div>
+                  </div>
+                  <span class="view-only setting-toggle" data-name="断开时锁定屏幕" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已关闭</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">仅允许可信设备控制</div>
+                    <div class="setting-desc">开启后，只有可信列表中的设备可无需确认直接连接</div>
+                  </div>
+                  <span class="view-only setting-toggle" data-name="仅允许可信设备控制" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已关闭</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">可信设备</div>
+                    <div class="setting-desc">管理可免确认控制本机的设备列表</div>
+                  </div>
+                  <button class="settings-inline-btn" onclick="toast('打开可信设备管理')">管理</button>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">系统权限</div>
+                    <div class="setting-desc">屏幕录制、辅助功能、输入监控等被控所需权限</div>
+                  </div>
+                  <button class="settings-inline-btn" onclick="toast('打开系统权限向导')">管理系统权限</button>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">锁屏控制服务</div>
+                    <div class="setting-desc">用于远程锁定屏幕、解锁隐私屏的系统辅助服务</div>
+                  </div>
+                  <div class="settings-row-control">
+                    <span class="pill ok" id="lockServiceStatus"><span class="dot"></span>已安装</span>
+                    <button class="settings-inline-btn" onclick="toast('重新安装锁屏控制服务')">修复</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="settings-group-title">本地存储</div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">保存远程画面预览</div>
+                    <div class="setting-desc">用于全部设备页缩略图展示，关闭后不再缓存远程画面</div>
+                  </div>
+                  <span class="view-only setting-toggle on" data-name="保存远程画面预览" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已开启</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">文件保存目录</div>
+                    <div class="setting-desc">接收远程文件的默认目录</div>
+                  </div>
+                  <input class="input-preview" value="~/Downloads/SteerDesk" aria-label="文件保存目录">
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="settings-group-title">启动与后台</div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">保持唤醒</div>
+                    <div class="setting-desc">远程连接期间阻止本机进入睡眠</div>
+                  </div>
+                  <select class="input-preview"><option>仅远程连接时</option><option>始终开启</option><option>从不</option></select>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">开机自启</div>
+                    <div class="setting-desc">系统登录后自动启动 SteerDesk</div>
+                  </div>
+                  <span class="view-only setting-toggle on" data-name="开机自启" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已开启</span></span>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">启用守护进程</div>
+                    <div class="setting-desc">关闭主窗口或退出后继续在后台提供被控服务</div>
+                  </div>
+                  <span class="view-only setting-toggle on" data-name="启用守护进程" data-on="已开启" data-off="已关闭"><span class="switch"></span><span class="toggle-label">已开启</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="settings-actions">
+              <button class="batch-btn" onclick="toast('已恢复上次保存的设置')">取消</button>
+              <button class="batch-btn primary" onclick="toast('设置已保存并立即生效')">保存</button>
+            </div>
+          </div>
+
+          <div class="settings-stack" id="settings-wall" hidden>
+            <div>
+              <div class="settings-group-title">监控墙与视频预算</div>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">分辨率上限</div>
+                    <div class="setting-desc">自动随缩略图和放大画面调整，也可固定上限</div>
+                  </div>
+                  <select class="input-preview"><option>自动</option><option>320 × 180</option><option>640 × 360</option><option>1280 × 720</option><option>1920 × 1080</option><option>2560 × 1440</option><option>3840 × 2160</option><option>原始分辨率</option></select>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">帧率</div>
+                    <div class="setting-desc">仅影响监控墙与设备页的预览订阅，不修改被控端系统设置</div>
+                  </div>
+                  <select class="input-preview"><option>跟随设备设置</option><option>15 FPS</option><option>30 FPS</option><option>60 FPS</option><option>120 FPS</option><option>144 FPS</option></select>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">视频总带宽</div>
+                    <div class="setting-desc">监控墙与设备页连接共享的视频预算，放大画面优先</div>
+                  </div>
+                  <select class="input-preview"><option>20 Mbps</option><option>2 Mbps</option><option>5 Mbps</option><option>10 Mbps</option><option>50 Mbps</option><option>100 Mbps</option></select>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div class="setting-title">保存远程画面预览</div>
+                    <div class="setting-desc">在「常规 → 本地存储」中配置，关闭后监控墙与设备页仅显示占位图</div>
+                  </div>
+                  <span class="pill ok"><span class="dot"></span>已开启</span>
+                </div>
+              </div>
+            </div>
+            <div class="settings-actions">
+              <button class="batch-btn" onclick="toast('已恢复上次保存的设置')">取消</button>
+              <button class="batch-btn primary" onclick="toast('已保存监控墙设置')">保存</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="network-panel" id="networkPanel" aria-label="网络状态">
+      <div class="focus-head">
+        <div class="section-title">网络状态</div>
+        <button class="icon-btn" id="closeNetwork" title="关闭">✕</button>
+      </div>
+      <div class="hint">所有已连接设备，不受监控墙所选设备、分页和分组限制</div>
+      <div class="net-card">
+        <div class="net-card-title"><span class="dot"></span>Dev Workstation</div>
+        <div class="net-metric"><span>链路</span><b>直连 · 已加密</b></div>
+        <div class="net-metric"><span>收发速率</span><b>1.8 Mbps / 0.1 Mbps</b></div>
+        <div class="net-metric"><span>视频延时</span><b>18 ms</b></div>
+        <div class="net-metric"><span>丢包率</span><b>0.0%</b></div>
+        <div class="net-metric"><span>分辨率 / 帧率</span><b>1728 × 1080 · 30 FPS</b></div>
+      </div>
+      <div class="net-card">
+        <div class="net-card-title"><span class="dot"></span>Studio Mac</div>
+        <div class="net-metric"><span>链路</span><b>中继 · 已加密</b></div>
+        <div class="net-metric"><span>收发速率</span><b>0.9 Mbps / 0.0 Mbps</b></div>
+        <div class="net-metric"><span>视频延时</span><b>42 ms</b></div>
+        <div class="net-metric"><span>丢包率</span><b>0.2%</b></div>
+        <div class="net-metric"><span>分辨率 / 帧率</span><b>1440 × 900 · 15 FPS</b></div>
+      </div>
+      <div class="net-card">
+        <div class="net-card-title"><span class="dot"></span>Lab Linux</div>
+        <div class="net-metric"><span>链路</span><b>直连 · 已加密</b></div>
+        <div class="net-metric"><span>收发速率</span><b>1.2 Mbps / 0.1 Mbps</b></div>
+        <div class="net-metric"><span>视频延时</span><b>26 ms</b></div>
+        <div class="net-metric"><span>丢包率</span><b>0.1%</b></div>
+        <div class="net-metric"><span>分辨率 / 帧率</span><b>1600 × 900 · 30 FPS</b></div>
+      </div>
+      <p class="hint" style="margin-top:12px;line-height:1.7;">“—” 表示暂时没有有效数据，不一定是连接异常。监控墙分辨率、帧率和总带宽可在「设置 → 监控墙」调整。</p>
+    </aside>
+  </main>
+    <div class="wall-select-overlay" id="wallSelectOverlay" aria-hidden="true">
+      <div class="wall-select-dialog" role="dialog" aria-modal="true" aria-labelledby="wallSelectTitle">
+        <div class="wall-select-head">
+          <div>
+            <div class="wall-select-title" id="wallSelectTitle">开启监控墙</div>
+            <div class="wall-select-sub">选择要在监控墙中显示的设备，点击设备切换选中状态</div>
+          </div>
+          <button class="toolbar-btn" type="button" id="dialogSelectAllBtn">全选</button>
+        </div>
+        <div class="wall-select-list" id="wallSelectList"></div>
+        <div class="wall-select-foot">
+          <span class="wall-select-hint" id="wallSelectHint">已选 0 台</span>
+          <button class="toolbar-btn" type="button" id="cancelWallSelectBtn">取消</button>
+          <button class="toolbar-btn primary" type="button" id="confirmWallSelectBtn">确认开启</button>
+        </div>
+      </div>
+    </div>
+    <div class="wall-select-overlay gc-confirm-overlay" id="groupConfirmOverlay" aria-hidden="true">
+      <div class="wall-select-dialog gc-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="groupConfirmTitle">
+        <div class="wall-select-head">
+          <div>
+            <div class="wall-select-title" id="groupConfirmTitle">是否开启群控模式？</div>
+            <div class="wall-select-sub" id="groupConfirmSub">—</div>
+          </div>
+        </div>
+        <div class="gc-confirm-body">
+          <div class="gc-confirm-device" id="groupConfirmDevice">—</div>
+          <div class="gc-peers">
+            <div class="gc-peers-head">
+              <span>选择参与群控的其他设备</span>
+              <span id="groupConfirmPeerCount">已选 0 台</span>
+            </div>
+            <div class="gc-peer-list" id="groupConfirmPeerList"></div>
+            <div class="gc-peer-empty" id="groupConfirmPeerEmpty" hidden>当前没有其他已连接设备可参与群控</div>
+          </div>
+          <ul class="gc-confirm-points">
+            <li>该设备将作为主控，占满左侧大画面并接收键鼠输入。</li>
+            <li>仅勾选的已连接设备参与本次群控，接收相同键鼠输入并在右侧小窗实时预览。</li>
+            <li>群控期间可随时点击“关闭群控”恢复；默认勾选全部其他已连接设备，可按需增删。</li>
+          </ul>
+        </div>
+        <div class="wall-select-foot">
+          <span class="wall-select-hint" id="groupConfirmHint">确认后进入群控模式</span>
+          <button class="toolbar-btn" type="button" id="cancelGroupConfirmBtn">取消</button>
+          <button class="toolbar-btn primary" type="button" id="confirmGroupConfirmBtn">开启群控</button>
+        </div>
+      </div>
+    </div>
+    <div class="wall-select-overlay gc-confirm-overlay" id="batchConfirmOverlay" aria-hidden="true">
+      <div class="wall-select-dialog gc-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="batchConfirmTitle">
+        <div class="wall-select-head">
+          <div>
+            <div class="wall-select-title" id="batchConfirmTitle">确认操作</div>
+            <div class="wall-select-sub" id="batchConfirmSub">—</div>
+          </div>
+        </div>
+        <div class="gc-confirm-body">
+          <div class="gc-peers-head">
+            <span>本次操作目标</span>
+            <span id="batchConfirmCount">0 台</span>
+          </div>
+          <div class="batch-confirm-list" id="batchConfirmList"></div>
+          <ul class="gc-confirm-points" id="batchConfirmPoints"></ul>
+        </div>
+        <div class="wall-select-foot">
+          <span class="wall-select-hint" id="batchConfirmHint">—</span>
+          <button class="toolbar-btn" type="button" id="cancelBatchConfirmBtn">取消</button>
+          <button class="toolbar-btn primary" type="button" id="confirmBatchConfirmBtn">确认</button>
+        </div>
+      </div>
+    </div>
+    <div class="wall-overlay" id="wallOverlay" aria-label="监控墙全屏九宫格" aria-hidden="true">
+      <div class="wall-overlay-head">
+        <div class="wall-overlay-title-wrap">
+          <span class="wall-overlay-title-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>
+          </span>
+          <div>
+            <div class="wall-overlay-title" id="wallTitle">监控墙</div>
+            <div class="wall-overlay-sub" id="wallSubtitle">9 宫格实时预览 · 11 台设备</div>
+          </div>
+        </div>
+        <span class="wall-master-chip" id="wallMasterChip" hidden><span class="dot"></span>主控 · <strong id="wallMasterName">—</strong></span>
+        <div class="wall-pager wall-monitor-only" aria-label="监控墙翻页">
+          <button class="wall-page-btn" id="wallPrev" title="上一页" aria-label="上一页">‹</button>
+          <span class="wall-page-label" id="wallPageLabel">1 / 2</span>
+          <button class="wall-page-btn" id="wallNext" title="下一页" aria-label="下一页">›</button>
+        </div>
+        <div class="wall-tool-wrap">
+          <button class="toolbar-btn primary" id="closeGroupControlBtn" title="结束群控并恢复单台操控" hidden>关闭群控</button>
+          <button class="toolbar-btn wall-monitor-only" id="wallBatchToggleBtn" title="批量连接、断开、静音或分发文件">选择</button>
+          <button class="toolbar-btn wall-monitor-only" id="wallCompactBtn" title="隐藏卡片名称与设备信息，扩大预览区域">精简模式</button>
+          <button class="toolbar-btn" id="wallNetworkBtn" title="查看所有已连接设备的网络状态">网络状态</button>
+          <button class="toolbar-btn danger" id="disconnectAllBtn" title="断开全部已连接设备">断开全部设备</button>
+          <span class="toolbar-sep"></span>
+          <button class="toolbar-btn with-icon" id="exitWallBtn" title="退出全屏 (Esc)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+            <span id="exitWallLabel">退出全屏</span>
+          </button>
+        </div>
+      </div>
+      <div class="wall-overlay-body">
+        <div class="wall-monitor-view" id="wallMonitorView">
+        <div class="all-device-grid" id="wallGrid">
+          <article class="all-device-card" data-group="office" data-device="Dev Workstation" tabindex="0">
+            <div class="all-preview dark">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip connected"><span class="dot"></span>已连接</span>
+              <span class="preview-platform" title="Windows"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-windows"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">Dev Workstation</div>
+              </div>
+              <div class="all-device-meta">Windows · 987 654 321 · 办公室</div>
+            </div>
+          </article>
+          <article class="all-device-card" data-group="home" data-device="Studio Mac" tabindex="0">
+            <div class="all-preview blue">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip connected"><span class="dot"></span>已连接</span>
+              <span class="preview-platform" title="macOS"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-macos"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">Studio Mac</div>
+              </div>
+              <div class="all-device-meta">macOS · 864 209 753 · 家庭</div>
+            </div>
+          </article>
+          <article class="all-device-card" data-group="lab" data-device="Lab Linux" tabindex="0">
+            <div class="all-preview mint">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip connected"><span class="dot"></span>已连接</span>
+              <span class="preview-platform" title="Linux"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-linux"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">Lab Linux</div>
+              </div>
+              <div class="all-device-meta">Linux · 753 951 246 · 实验室</div>
+            </div>
+          </article>
+          <article class="all-device-card" data-group="home" data-device="Android Pad" tabindex="0">
+            <div class="all-preview blue">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip online"><span class="dot"></span>在线</span>
+              <span class="preview-platform" title="Android"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-android"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">Android Pad</div>
+              </div>
+              <div class="all-device-meta">Android · 246 813 579 · 家庭</div>
+            </div>
+          </article>
+          <article class="all-device-card" data-group="office" data-device="Office Mini" tabindex="0">
+            <div class="all-preview mint">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip online"><span class="dot"></span>在线</span>
+              <span class="preview-platform" title="Windows"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-windows"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">Office Mini</div>
+              </div>
+              <div class="all-device-meta">Windows · 321 654 987 · 办公室</div>
+            </div>
+          </article>
+          <article class="all-device-card" data-group="lab" data-device="Build Server" tabindex="0">
+            <div class="all-preview dark">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip online"><span class="dot"></span>在线</span>
+              <span class="preview-platform" title="Linux"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-linux"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">Build Server</div>
+              </div>
+              <div class="all-device-meta">Linux · 456 789 123 · 实验室</div>
+            </div>
+          </article>
+          <article class="all-device-card" data-group="lab" data-device="QA Phone" tabindex="0">
+            <div class="all-preview blue">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip online"><span class="dot"></span>在线</span>
+              <span class="preview-platform" title="Android"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-android"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">QA Phone</div>
+              </div>
+              <div class="all-device-meta">Android · 654 987 321 · 实验室</div>
+            </div>
+          </article>
+          <article class="all-device-card" data-group="home" data-device="Design Studio" tabindex="0">
+            <div class="all-preview mint">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip online"><span class="dot"></span>在线</span>
+              <span class="preview-platform" title="macOS"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-macos"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">Design Studio</div>
+              </div>
+              <div class="all-device-meta">macOS · 789 123 456 · 家庭</div>
+            </div>
+          </article>
+          <article class="all-device-card" data-group="lab" data-device="Demo Mac" tabindex="0">
+            <div class="all-preview blue">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip online"><span class="dot"></span>在线</span>
+              <span class="preview-platform" title="macOS"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-macos"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">Demo Mac</div>
+              </div>
+              <div class="all-device-meta">macOS · 258 369 147 · 实验室</div>
+            </div>
+          </article>
+          <article class="all-device-card" data-group="office" data-device="Field iPhone" tabindex="0">
+            <div class="all-preview warm">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip online"><span class="dot"></span>在线</span>
+              <span class="preview-platform" title="iOS"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-ios"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">Field iPhone</div>
+              </div>
+              <div class="all-device-meta">iOS · 369 147 258 · 办公室</div>
+            </div>
+          </article>
+          <article class="all-device-card" data-group="home" data-device="iPhone 15" tabindex="0">
+            <div class="all-preview warm offline">
+              <div class="ap-art">
+                <div class="art-bar"></div>
+                <div class="art-line"></div>
+                <div class="art-line short"></div>
+                <div class="art-line"></div>
+              </div>
+              <span class="status-chip offline"><span class="dot"></span>离线</span>
+              <span class="preview-platform" title="iOS"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plat-ios"/></svg></span>
+            </div>
+            <div class="all-device-main">
+              <div class="all-device-title-row">
+                <div class="all-device-name">iPhone 15</div>
+              </div>
+              <div class="all-device-meta">iOS · 135 792 468 · 家庭</div>
+            </div>
+          </article>
+
+        </div>
+        </div>
+        <div class="group-control-view" id="wallGroupView" hidden>
+          <section class="group-master-card" aria-label="群控主控设备">
+            <div class="group-master-preview" id="groupMasterPreview"></div>
+            <div class="group-master-bar">
+              <div class="group-master-info">
+                <div class="group-master-name" id="groupMasterName">—</div>
+                <div class="group-master-meta" id="groupMasterMeta">—</div>
+              </div>
+              <span class="group-sync-chip"><span class="dot"></span><span id="groupSyncCount">键鼠同步 0 台设备</span></span>
+            </div>
+          </section>
+          <aside class="group-side" aria-label="其他参与设备预览">
+            <div class="group-side-head">
+              <span>其他参与设备</span>
+              <span class="group-side-count" id="groupSideCount">0 台</span>
+            </div>
+            <div class="group-side-list" id="groupSideList"></div>
+            <div class="group-side-tip">小窗口仅实时预览，不发送键鼠；点击小窗口可将该设备切换为主控。</div>
+          </aside>
+        </div>
+      </div>
+      <div class="wall-batch-bar wall-monitor-only" id="wallBatchBar">
+        <span class="count-label">已选 <b id="wallBatchCount">0</b> 台</span>
+        <button class="batch-btn" id="wallBatchSelectAllBtn" title="全选当前监控墙所选设备（跨分页）">全选</button>
+        <button class="batch-btn primary" id="wallBatchConnectBtn">连接</button>
+        <button class="batch-btn" id="wallBatchDisconnectBtn">断开</button>
+        <button class="batch-btn" id="wallBatchMuteBtn">静音</button>
+        <button class="batch-btn" id="wallBatchUnmuteBtn">取消静音</button>
+        <button class="batch-btn" id="wallBatchFileBtn">分发文件</button>
+        <button class="batch-btn" id="wallBatchCancelBtn" style="margin-left:auto;">取消</button>
+      </div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  const toastEl = document.getElementById('toast');
+  let toastTimer;
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  const pageTitles = { start: '开始协助', recent: '近期连接', devices: '全部设备', device: '设备', settings: '设置' };
+  const wallOverlay = document.getElementById('wallOverlay');
+  let wallMode = 'monitor';
+  let groupMasterName = null;
+  let wallSelection = null;
+  let wallBatchMode = false;
+  const wallBatchSelected = new Set();
+  let pendingGroupMaster = null;
+  let pendingGroupPeers = new Set();
+  let groupMemberNames = null;
+  function closeTopMenus() {
+    document.getElementById('moreMenu').classList.remove('open');
+    document.getElementById('messagesPanel').classList.remove('open');
+    document.getElementById('moreBtn').classList.remove('open');
+    document.getElementById('messagesBtn').classList.remove('open');
+  }
+  function openWall(mode = 'monitor', masterName = null, selection = null, members = null) {
+    wallBatchMode = false;
+    wallBatchSelected.clear();
+    if (mode === 'group') {
+      const allConnected = Object.keys(deviceCatalog).filter(name => deviceCatalog[name].status === 'connected');
+      const memberFilter = members ? new Set(members) : null;
+      const connected = memberFilter ? allConnected.filter(name => memberFilter.has(name)) : allConnected;
+      const master = masterName && connected.includes(masterName) ? masterName : connected[0];
+      if (!master) {
+        toast('没有可参与群控的已连接设备，无法进入群控模式');
+        return;
+      }
+      groupMemberNames = new Set(connected);
+      wallMode = 'group';
+      groupMasterName = master;
+      groupControlling = true;
+      controlling = true;
+    } else {
+      wallMode = 'monitor';
+      groupMasterName = null;
+      groupMemberNames = null;
+      groupControlling = false;
+      controlling = false;
+      wallSelection = selection ? new Set(selection) : null;
+      if (selection) wallPage = 1;
+    }
+    wallOverlay.classList.add('open');
+    wallOverlay.setAttribute('aria-hidden', 'false');
+    if (currentEntry) renderDeviceState();
+    renderWallMode();
+    closeTopMenus();
+    history.replaceState(null, '', mode === 'group' ? '#wall-group' : '#wall');
+  }
+  function closeWall() {
+    wallOverlay.classList.remove('open');
+    wallOverlay.setAttribute('aria-hidden', 'true');
+    wallOverlay.classList.remove('is-group');
+    wallOverlay.classList.remove('is-batch');
+    wallOverlay.classList.remove('is-compact');
+    const compactBtn = document.getElementById('wallCompactBtn');
+    if (compactBtn) {
+      compactBtn.classList.remove('active');
+      compactBtn.textContent = '精简模式';
+    }
+    wallSelection = null;
+    groupMemberNames = null;
+    wallBatchMode = false;
+    wallBatchSelected.clear();
+  }
+  function closeGroupControlAndExit() {
+    const master = groupMasterName;
+    groupControlling = false;
+    groupMasterName = null;
+    groupMemberNames = null;
+    wallMode = 'monitor';
+    closeWall();
+    if (master && deviceCatalog[master] && deviceCatalog[master].status === 'connected') {
+      openDevice(master);
+      controlling = true;
+      groupControlling = false;
+      renderDeviceState();
+    } else {
+      showPage('devices');
+    }
+    toast('群控已关闭，已恢复单台操控');
+  }
+  function showPage(page) {
+    if (!pageTitles[page]) page = 'start';
+    closeWall();
+    wallMode = 'monitor';
+    groupMasterName = null;
+    groupMemberNames = null;
+    controlling = false;
+    groupControlling = false;
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    const navItem = document.querySelector('.nav-item[data-page="' + page + '"]');
+    if (navItem) navItem.classList.add('active');
+    document.querySelectorAll('.page').forEach(section => section.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    document.getElementById('pageTitle').textContent = pageTitles[page];
+    closeTopMenus();
+    history.replaceState(null, '', '#' + page);
+  }
+  document.querySelectorAll('.nav-item[data-page]').forEach(button => {
+    button.addEventListener('click', () => showPage(button.dataset.page));
+  });
+  document.getElementById('exitWallBtn').addEventListener('click', () => {
+    if (wallMode === 'group') closeGroupControlAndExit();
+    else showPage('devices');
+  });
+  document.getElementById('closeGroupControlBtn').addEventListener('click', closeGroupControlAndExit);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const confirmOverlay = document.getElementById('groupConfirmOverlay');
+    if (confirmOverlay.classList.contains('open')) {
+      closeGroupConfirm();
+      return;
+    }
+    if (document.getElementById('batchConfirmOverlay').classList.contains('open')) {
+      closeBatchConfirm();
+      return;
+    }
+    if (wallSelectOverlay.classList.contains('open')) {
+      closeWallSelectDialog();
+      return;
+    }
+    const networkPanel = document.getElementById('networkPanel');
+    if (networkPanel.classList.contains('open')) {
+      networkPanel.classList.remove('open');
+      return;
+    }
+    if (wallOverlay.classList.contains('open')) {
+      if (wallMode === 'group') closeGroupControlAndExit();
+      else if (wallBatchMode) setWallBatchMode(false);
+      else showPage('devices');
+    }
+  });
+  document.querySelectorAll('.nav-parent[data-collapse]').forEach(button => {
+    button.addEventListener('click', () => {
+      const group = button.closest('.nav-group');
+      group.classList.toggle('collapsed');
+    });
+  });
+
+  const connectInputWrap = document.getElementById('connectInputWrap');
+  const connectInput = document.getElementById('connectInput');
+  const connectSub = document.getElementById('connectSub');
+  const addressLabel = document.getElementById('addressLabel');
+  const lanActions = document.getElementById('lanActions');
+  const addressValue = document.getElementById('addressValue');
+  const connectBtn = document.getElementById('connectBtn');
+  document.querySelectorAll('#modeSwitch button').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('#modeSwitch button').forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      const isIp = button.dataset.mode === 'ip';
+      connectInputWrap.classList.toggle('ip', isIp);
+      connectInput.setAttribute('inputmode', isIp ? 'text' : 'numeric');
+      connectInput.placeholder = isIp ? 'home.example.net:52888' : '请输入 9 位设备 ID';
+      connectInput.value = '';
+      connectSub.textContent = isIp ? '输入对方电脑的 IP 地址或域名，端口默认 52888' : '输入对方设备的 9 位 ID 和连接密码，即可开始远程控制';
+      addressLabel.textContent = isIp ? '本机 IP 与端口' : '本机 ID';
+      lanActions.hidden = !isIp;
+      addressValue.textContent = isIp ? '192.168.1.20:52888' : '123 456 789';
+      addressValue.classList.toggle('small', isIp);
+      connectInput.focus();
+    });
+  });
+  document.getElementById('addDeviceBtn').addEventListener('click', () => {
+    const value = connectInput.value.trim();
+    if (!value) { toast('请输入设备 ID 或地址后再添加到设备'); connectInput.focus(); return; }
+    toast('已打开「添加到设备」：保存名称 / 分组 / 仅观看模式');
+  });
+
+  connectInput.addEventListener('input', () => {
+    const isIp = connectInputWrap.classList.contains('ip');
+    if (!isIp) {
+      const digits = connectInput.value.replace(/\D/g, '').slice(0, 9);
+      connectInput.value = digits.replace(/(\d{3})(?=\d)/g, '$1 ').trim();
+    }
+  });
+  connectInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') connectBtn.click();
+  });
+  connectBtn.addEventListener('click', () => {
+    const value = connectInput.value.trim();
+    if (!value) { toast('请输入设备 ID 或地址'); connectInput.focus(); return; }
+    toast('正在连接 ' + value + '…');
+  });
+
+  const viewOnly = document.getElementById('viewOnly');
+  viewOnly.addEventListener('click', () => viewOnly.classList.toggle('on'));
+
+  const eyeBtn = document.getElementById('eyeBtn');
+  const passwordValue = document.getElementById('passwordValue');
+  let passwordVisible = false;
+  eyeBtn.addEventListener('click', () => {
+    passwordVisible = !passwordVisible;
+    passwordValue.textContent = passwordVisible ? 'A7K9Q2' : '••••••';
+    passwordValue.classList.toggle('masked', !passwordVisible);
+    eyeBtn.title = passwordVisible ? '隐藏密码' : '显示密码';
+  });
+
+  const outgoingHtml = document.getElementById('deviceGrid').innerHTML;
+  const incomingHtml = `
+    <div class="empty">
+      <div style="font-weight:600;color:#465469;margin-bottom:6px;">暂无被控记录</div>
+      当其他设备成功连接本机后，控制端标识和最近连接时间会显示在这里
+    </div>`;
+  document.querySelectorAll('#historySwitch button').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('#historySwitch button').forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      const incoming = button.dataset.history === 'in';
+      document.getElementById('deviceGrid').innerHTML = incoming ? incomingHtml : outgoingHtml;
+    });
+  });
+
+  document.getElementById('moreBtn').addEventListener('click', event => {
+    event.stopPropagation();
+    const open = document.getElementById('moreMenu').classList.contains('open');
+    closeTopMenus();
+    if (!open) {
+      document.getElementById('moreMenu').classList.add('open');
+      document.getElementById('moreBtn').classList.add('open');
+    }
+  });
+  document.getElementById('messagesBtn').addEventListener('click', event => {
+    event.stopPropagation();
+    const open = document.getElementById('messagesPanel').classList.contains('open');
+    closeTopMenus();
+    if (!open) {
+      document.getElementById('messagesPanel').classList.add('open');
+      document.getElementById('messagesBtn').classList.add('open');
+    }
+  });
+  document.getElementById('moreMenu').addEventListener('click', event => event.stopPropagation());
+  document.getElementById('messagesPanel').addEventListener('click', event => event.stopPropagation());
+  document.getElementById('openSettings').addEventListener('click', () => showPage('settings'));
+  document.addEventListener('click', () => {
+    closeTopMenus();
+    document.getElementById('addMenu').classList.remove('open');
+  });
+
+  const messageBadge = document.getElementById('messageBadge');
+  function updateMessageBadge() {
+    const unread = document.querySelectorAll('#messagesPanel .msg-item.unread').length;
+    messageBadge.textContent = String(unread);
+    messageBadge.style.display = unread ? '' : 'none';
+  }
+  document.querySelectorAll('#messagesPanel .msg-item').forEach(item => {
+    item.addEventListener('click', () => {
+      item.classList.remove('unread');
+      updateMessageBadge();
+    });
+  });
+  document.getElementById('markRead').addEventListener('click', event => {
+    event.stopPropagation();
+    document.querySelectorAll('#messagesPanel .msg-item').forEach(item => item.classList.remove('unread'));
+    updateMessageBadge();
+    toast('消息已全部标为已读');
+  });
+  document.getElementById('loadMoreMsgs').addEventListener('click', event => {
+    event.stopPropagation();
+    toast('正在加载更多消息…');
+  });
+  document.querySelectorAll('.setting-toggle').forEach(toggle => {
+    toggle.addEventListener('click', () => {
+      toggle.classList.toggle('on');
+      const on = toggle.classList.contains('on');
+      const label = toggle.querySelector('.toggle-label');
+      if (label) label.textContent = on ? (toggle.dataset.on || '已开启') : (toggle.dataset.off || '已关闭');
+      toast((toggle.dataset.name || '设置') + (on ? ' 已开启' : ' 已关闭'));
+    });
+  });
+
+  // 全部设备与单个设备
+  const deviceCatalog = {
+    'Dev Workstation': { status: 'connected', id: '987 654 321', group: '办公室', platform: 'Windows', tone: 'dark' },
+    'Studio Mac': { status: 'connected', id: '864 209 753', group: '家庭', platform: 'macOS', tone: 'blue' },
+    'Lab Linux': { status: 'connected', id: '753 951 246', group: '实验室', platform: 'Linux', tone: 'mint' },
+    'Android Pad': { status: 'online', id: '246 813 579', group: '家庭', platform: 'Android', tone: 'blue' },
+    'Office Mini': { status: 'online', id: '321 654 987', group: '办公室', platform: 'Windows', tone: 'mint' },
+    'Build Server': { status: 'online', id: '456 789 123', group: '实验室', platform: 'Linux', tone: 'dark' },
+    'QA Phone': { status: 'online', id: '654 987 321', group: '实验室', platform: 'Android', tone: 'blue' },
+    'Design Studio': { status: 'online', id: '789 123 456', group: '家庭', platform: 'macOS', tone: 'mint' },
+    'Demo Mac': { status: 'online', id: '258 369 147', group: '实验室', platform: 'macOS', tone: 'blue' },
+    'Field iPhone': { status: 'online', id: '369 147 258', group: '办公室', platform: 'iOS', tone: 'warm' },
+    'iPhone 15': { status: 'offline', id: '135 792 468', group: '家庭', platform: 'iOS', tone: 'warm' },
+  };
+  const allDeviceGrid = document.getElementById('allDeviceGrid');
+  const wallGrid = document.getElementById('wallGrid');
+  const devicePill = document.getElementById('devicePill');
+  const deviceMeta = document.getElementById('deviceMeta');
+  const focusStatus = document.getElementById('focusStatus');
+  const focusSub = document.getElementById('focusSub');
+  const controlBtn = document.getElementById('controlBtn');
+  const deviceGroupControlBtn = document.getElementById('deviceGroupControlBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const openSessionBtn = document.getElementById('openSessionBtn');
+  const disconnectBtn = document.getElementById('disconnectBtn');
+  const focusStage = document.querySelector('.focus-stage');
+  const displayTabs = document.getElementById('displayTabs');
+  const sessionToolButtons = document.querySelectorAll('#sessionTools .session-tool');
+  const sessionViewOnlyBtn = document.querySelector('#sessionTools .session-tool[data-tool="仅观看"]');
+  let controlling = false;
+  let groupControlling = false;
+  let focusViewOnly = false;
+  let currentEntry = { name: 'Dev Workstation', status: 'connected', id: '987 654 321', group: '办公室' };
+
+  const selectedDevices = new Set();
+  const WALL_SELECTION_KEY = 'steerdesk.wallSelection';
+  try {
+    const savedSelection = JSON.parse(localStorage.getItem(WALL_SELECTION_KEY) || '[]');
+    if (Array.isArray(savedSelection)) savedSelection.forEach(name => { if (deviceCatalog[name]) selectedDevices.add(name); });
+  } catch (error) {}
+  function saveSelectedDevices() {
+    try { localStorage.setItem(WALL_SELECTION_KEY, JSON.stringify([...selectedDevices])); } catch (error) {}
+  }
+  const openWallBtn = document.getElementById('openWallBtn');
+  const wallSelectOverlay = document.getElementById('wallSelectOverlay');
+  const wallSelectList = document.getElementById('wallSelectList');
+  const wallSelectHint = document.getElementById('wallSelectHint');
+  const dialogSelectAllBtn = document.getElementById('dialogSelectAllBtn');
+  const confirmWallSelectBtn = document.getElementById('confirmWallSelectBtn');
+  let dialogSelection = new Set();
+  function wallDeviceStatusText(status) {
+    return status === 'connected' ? '已连接' : status === 'offline' ? '离线' : '在线';
+  }
+  function renderWallSelectDialog() {
+    const names = Object.keys(deviceCatalog);
+    wallSelectList.innerHTML = '';
+    names.forEach(name => {
+      const entry = deviceCatalog[name];
+      const selected = dialogSelection.has(name);
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'wall-select-item' + (selected ? ' selected' : '');
+      item.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      item.innerHTML =
+        '<span class="device-avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + platformIconId(entry.platform) + '"/></svg></span>' +
+        '<span class="wall-select-main"><span class="wall-select-name">' + name + '</span>' +
+        '<span class="wall-select-meta">' + entry.platform + ' · ' + entry.id + ' · ' + entry.group + '</span></span>' +
+        '<span class="status-chip ' + entry.status + '"><span class="dot"></span>' + wallDeviceStatusText(entry.status) + '</span>';
+      item.addEventListener('click', () => {
+        if (dialogSelection.has(name)) dialogSelection.delete(name);
+        else dialogSelection.add(name);
+        renderWallSelectDialog();
+      });
+      wallSelectList.appendChild(item);
+    });
+    const count = dialogSelection.size;
+    wallSelectHint.textContent = '已选 ' + count + ' / ' + names.length + ' 台';
+    confirmWallSelectBtn.textContent = count ? '确认开启 (' + count + ')' : '确认开启';
+    confirmWallSelectBtn.disabled = count === 0;
+    dialogSelectAllBtn.textContent = count === names.length ? '取消全选' : '全选';
+  }
+  function openWallSelectDialog() {
+    const names = Object.keys(deviceCatalog);
+    const base = selectedDevices.size ? [...selectedDevices] : names;
+    dialogSelection = new Set(base.filter(name => deviceCatalog[name]));
+    renderWallSelectDialog();
+    wallSelectOverlay.classList.add('open');
+    wallSelectOverlay.setAttribute('aria-hidden', 'false');
+  }
+  function closeWallSelectDialog() {
+    wallSelectOverlay.classList.remove('open');
+    wallSelectOverlay.setAttribute('aria-hidden', 'true');
+  }
+  openWallBtn.addEventListener('click', openWallSelectDialog);
+  document.getElementById('cancelWallSelectBtn').addEventListener('click', closeWallSelectDialog);
+  dialogSelectAllBtn.addEventListener('click', () => {
+    const names = Object.keys(deviceCatalog);
+    if (dialogSelection.size === names.length) dialogSelection.clear();
+    else names.forEach(name => dialogSelection.add(name));
+    renderWallSelectDialog();
+  });
+  confirmWallSelectBtn.addEventListener('click', () => {
+    if (!dialogSelection.size) return;
+    selectedDevices.clear();
+    dialogSelection.forEach(name => selectedDevices.add(name));
+    saveSelectedDevices();
+    closeWallSelectDialog();
+    openWall('monitor', null, selectedDevices);
+  });
+  wallSelectOverlay.addEventListener('click', event => {
+    if (event.target === wallSelectOverlay) closeWallSelectDialog();
+  });
+
+  function renderDeviceState() {
+    const status = currentEntry.status;
+    const offline = status === 'offline';
+    const connected = status === 'connected';
+    focusStage.classList.toggle('offline', offline);
+    displayTabs.hidden = !connected;
+    if (offline) {
+      focusStatus.className = 'focus-status offline';
+      focusStatus.innerHTML = '<span class="dot"></span>离线';
+      focusSub.textContent = '设备离线，无法发起连接';
+      controlBtn.textContent = '设备离线';
+      controlBtn.className = 'control-btn primary';
+      controlBtn.disabled = true;
+    } else if (!connected) {
+      focusStatus.className = 'focus-status';
+      focusStatus.innerHTML = '<span class="dot"></span>在线 · 未连接';
+      focusSub.textContent = '只读预览前需先连接设备';
+      controlBtn.textContent = '连接';
+      controlBtn.className = 'control-btn primary';
+      controlBtn.disabled = false;
+    } else {
+      focusStatus.className = 'focus-status' + (controlling ? ' controlling' : '');
+      if (groupControlling) {
+        focusStatus.innerHTML = '<span class="dot"></span>群控中';
+        focusSub.textContent = '群控中 · 所选群控设备 · 关闭群控恢复单台操控';
+      } else if (focusViewOnly) {
+        focusStatus.innerHTML = '<span class="dot"></span>仅观看';
+        focusSub.textContent = '仅观看模式 · 关闭“仅观看”后可接管操控或开启群控';
+      } else {
+        focusStatus.innerHTML = '<span class="dot"></span>' + (controlling ? '正在接管操控' : '只读预览');
+        focusSub.textContent = controlling
+          ? '键鼠已发送到远端 · 切到其他应用会自动暂停输入'
+          : '只读预览 · 点击“接管操控”后才发送键鼠';
+      }
+      if (focusViewOnly) {
+        controlBtn.textContent = '仅观看中';
+        controlBtn.className = 'control-btn primary';
+        controlBtn.disabled = true;
+      } else {
+        controlBtn.textContent = controlling ? '释放操控' : '接管操控';
+        controlBtn.className = 'control-btn ' + (controlling ? 'danger' : 'primary');
+        controlBtn.disabled = false;
+      }
+    }
+    deviceGroupControlBtn.textContent = groupControlling ? '关闭群控' : '开启群控';
+    deviceGroupControlBtn.className = 'control-btn' + (groupControlling ? ' active' : '');
+    deviceGroupControlBtn.disabled = !connected || focusViewOnly;
+    fullscreenBtn.disabled = !connected;
+    openSessionBtn.disabled = !connected;
+    disconnectBtn.disabled = !connected;
+    sessionToolButtons.forEach(button => { button.disabled = !connected; });
+  }
+  function openDevice(name) {
+    const entry = deviceCatalog[name] || { status: 'online', id: '—', group: '' };
+    currentEntry = Object.assign({ name }, entry);
+    showPage('device');
+    document.getElementById('pageTitle').textContent = name;
+    const activeLink = document.querySelector('.device-link[data-device="' + name + '"]');
+    if (activeLink) activeLink.classList.add('active');
+    devicePill.innerHTML = '<span class="dot"></span>' +
+      (entry.status === 'offline' ? '离线' : entry.status === 'connected' ? '已连接' : '在线');
+    devicePill.className = 'pill ' + (entry.status === 'offline' ? 'warn' : 'ok');
+    deviceMeta.textContent = entry.id + ' · ' + entry.group;
+    controlling = false;
+    groupControlling = false;
+    focusViewOnly = false;
+    if (sessionViewOnlyBtn) sessionViewOnlyBtn.classList.remove('active');
+    renderDeviceState();
+    history.replaceState(null, '', '#device');
+  }
+  controlBtn.addEventListener('click', () => {
+    if (currentEntry.status === 'offline' || focusViewOnly) return;
+    if (currentEntry.status === 'online') {
+      controlling = false;
+      groupControlling = false;
+      setDeviceStatus(currentEntry.name, 'connected');
+      renderDeviceState();
+      toast('已连接 ' + currentEntry.name);
+      return;
+    }
+    controlling = !controlling;
+    if (!controlling) groupControlling = false;
+    renderDeviceState();
+  });
+  deviceGroupControlBtn.addEventListener('click', () => {
+    if (currentEntry.status !== 'connected' || focusViewOnly) return;
+    openGroupConfirm(currentEntry.name);
+  });
+  fullscreenBtn.addEventListener('click', () => {
+    fullscreenBtn.classList.toggle('active');
+    toast(fullscreenBtn.classList.contains('active') ? '已进入全屏视图' : '已退出全屏视图');
+  });
+  openSessionBtn.addEventListener('click', () => {
+    toast('打开独立会话窗口：显示器 / 隐私屏 / 音频 / 文件');
+  });
+  disconnectBtn.addEventListener('click', () => {
+    if (currentEntry.status !== 'connected') return;
+    setDeviceStatus(currentEntry.name, 'online');
+    toast('已断开与 ' + currentEntry.name + ' 的连接');
+  });
+  displayTabs.querySelectorAll('.display-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      displayTabs.querySelectorAll('.display-tab').forEach(item => item.classList.remove('active'));
+      tab.classList.add('active');
+      toast('已切换到显示器：' + tab.dataset.display);
+    });
+  });
+  const toolMessages = {
+    '发送文件': '打开文件传输面板：选择文件 / 拖拽到画面',
+    '快捷键': '快捷键菜单：释放操控 / 全屏 / 剪贴板 / 任务管理器',
+    '视频设置': '打开视频设置：画质 / 帧率 / 自适应策略 / 灵敏度',
+    '连接统计': '打开连接统计：延时 / 帧率 / 码率 / 丢包 / 线路',
+  };
+  sessionToolButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.disabled) return;
+      const name = button.dataset.tool;
+      if (button.hasAttribute('data-toggle')) {
+        button.classList.toggle('active');
+        if (button === sessionViewOnlyBtn) {
+          focusViewOnly = button.classList.contains('active');
+          if (focusViewOnly) controlling = false;
+          renderDeviceState();
+          toast(focusViewOnly ? '已开启仅观看：接管操控与开启群控已停用' : '已退出仅观看：可重新接管操控或开启群控');
+          return;
+        }
+        toast(name + (button.classList.contains('active') ? ' 已开启' : ' 已关闭'));
+      } else {
+        toast(toolMessages[name] || ('打开' + name));
+      }
+    });
+  });
+  document.querySelectorAll('.device-link').forEach(link => {
+    link.addEventListener('click', () => openDevice(link.dataset.device));
+  });
+  document.querySelectorAll('.all-device-card').forEach(card => {
+    card.addEventListener('click', () => {
+      if (card.closest('#wallGrid') && wallMode === 'monitor' && wallBatchMode) {
+        toggleWallBatchCard(card);
+        return;
+      }
+      openDevice(card.dataset.device);
+    });
+    card.addEventListener('keydown', event => {
+      if (event.target !== card) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        card.click();
+      }
+    });
+  });
+
+  // 添加菜单与分组筛选
+  document.getElementById('addBtn').addEventListener('click', event => {
+    event.stopPropagation();
+    document.getElementById('addMenu').classList.toggle('open');
+  });
+  const wallSubtitle = document.getElementById('wallSubtitle');
+  const wallPageLabel = document.getElementById('wallPageLabel');
+  const wallPrev = document.getElementById('wallPrev');
+  const wallNext = document.getElementById('wallNext');
+  const WALL_PAGE_SIZE = 9;
+  let wallPage = 1;
+  function previewArtHtml() {
+    return '<div class="ap-art"><div class="art-bar"></div><div class="art-line"></div><div class="art-line short"></div><div class="art-line"></div></div>';
+  }
+  function platformIconId(platform) {
+    return ({ Windows: 'plat-windows', macOS: 'plat-macos', Linux: 'plat-linux', Android: 'plat-android', iOS: 'plat-ios' })[platform] || 'plat-windows';
+  }
+  function platformBadgeHtml(entry) {
+    return '<span class="preview-platform" title="' + entry.platform + '"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + platformIconId(entry.platform) + '"/></svg></span>';
+  }
+  function renderGroupView() {
+    const connectedAll = Object.keys(deviceCatalog).filter(name => deviceCatalog[name].status === 'connected');
+    const connected = groupMemberNames ? connectedAll.filter(name => groupMemberNames.has(name)) : connectedAll;
+    if (!connected.length) {
+      wallMode = 'monitor';
+      groupMasterName = null;
+      groupMemberNames = null;
+      groupControlling = false;
+      controlling = false;
+      if (currentEntry) renderDeviceState();
+      renderWallMode();
+      return;
+    }
+    if (!groupMasterName || !connected.includes(groupMasterName)) groupMasterName = connected[0];
+    const master = deviceCatalog[groupMasterName];
+    const others = connected.filter(name => name !== groupMasterName);
+    document.getElementById('wallMasterName').textContent = groupMasterName;
+    document.getElementById('wallSubtitle').textContent = '群控模式 · 主控 1 台 · 同步 ' + connected.length + ' 台设备';
+    document.getElementById('groupMasterPreview').innerHTML =
+      '<div class="all-preview ' + master.tone + '">' + previewArtHtml() +
+      '<span class="status-chip connected"><span class="dot"></span>群控中 · 主控</span>' +
+      platformBadgeHtml(master) + '</div>';
+    document.getElementById('groupMasterName').textContent = groupMasterName;
+    document.getElementById('groupMasterMeta').textContent = master.platform + ' · ' + master.id + ' · ' + master.group;
+    document.getElementById('groupSyncCount').textContent = '键鼠同步 ' + connected.length + ' 台设备';
+    document.getElementById('groupSideCount').textContent = others.length + ' 台';
+    const sideList = document.getElementById('groupSideList');
+    sideList.innerHTML = '';
+    if (!others.length) {
+      sideList.innerHTML = '<div class="group-side-empty">暂无其他参与设备<br>可关闭群控后重新选择参与设备</div>';
+      return;
+    }
+    others.forEach(name => {
+      const entry = deviceCatalog[name];
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'group-side-item';
+      item.title = '点击切换主控：' + name;
+      item.innerHTML =
+        '<div class="all-preview ' + entry.tone + '">' + previewArtHtml() + platformBadgeHtml(entry) + '</div>' +
+        '<span class="group-side-badge"><span class="dot"></span>同步中</span>' +
+        '<span class="group-side-label"><span class="group-side-name">' + name + '</span>' +
+        '<span class="group-side-meta">' + entry.platform + ' · ' + entry.id + '</span></span>';
+      item.addEventListener('click', () => {
+        if (deviceCatalog[name].status !== 'connected') return;
+        groupMasterName = name;
+        renderGroupView();
+        toast('已切换主控：' + name + '，键鼠继续同步所选群控设备');
+      });
+      sideList.appendChild(item);
+    });
+  }
+  function renderWallMode() {
+    const isGroup = wallMode === 'group';
+    if (isGroup) {
+      wallBatchMode = false;
+      wallBatchSelected.clear();
+    }
+    wallOverlay.classList.toggle('is-group', isGroup);
+    document.getElementById('wallMonitorView').hidden = isGroup;
+    document.getElementById('wallGroupView').hidden = !isGroup;
+    document.getElementById('wallTitle').textContent = isGroup ? '群控' : '监控墙';
+    document.getElementById('wallMasterChip').hidden = !isGroup;
+    document.getElementById('closeGroupControlBtn').hidden = !isGroup;
+    document.getElementById('exitWallLabel').textContent = isGroup ? '退出群控' : '退出全屏';
+    const exitBtn = document.getElementById('exitWallBtn');
+    exitBtn.title = isGroup ? '退出群控并恢复单台操控 (Esc)' : '退出全屏 (Esc)';
+    if (isGroup) {
+      renderGroupView();
+    } else {
+      syncWallLayout();
+    }
+    syncWallBatchUi();
+  }
+  function syncGroupConfirmState() {
+    const count = pendingGroupPeers.size;
+    document.getElementById('groupConfirmPeerCount').textContent = '已选 ' + count + ' 台';
+    const empty = !document.getElementById('groupConfirmPeerEmpty').hidden;
+    document.getElementById('confirmGroupConfirmBtn').disabled = !pendingGroupMaster || count === 0;
+    document.getElementById('groupConfirmHint').textContent = count > 0
+      ? '将同步 1 台主控 + ' + count + ' 台设备'
+      : (empty ? '没有其他已连接设备，无法开启群控' : '请至少选择 1 台其他已连接设备');
+  }
+  function renderGroupConfirmPeers() {
+    const list = document.getElementById('groupConfirmPeerList');
+    const master = pendingGroupMaster;
+    const candidates = Object.keys(deviceCatalog).filter(name => name !== master && deviceCatalog[name].status === 'connected');
+    list.innerHTML = '';
+    candidates.forEach(name => {
+      const entry = deviceCatalog[name];
+      const label = document.createElement('label');
+      label.className = 'gc-peer-item' + (pendingGroupPeers.has(name) ? ' checked' : '');
+      label.innerHTML =
+        '<input type="checkbox"' + (pendingGroupPeers.has(name) ? ' checked' : '') + '>' +
+        '<span class="gc-peer-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + platformIconId(entry.platform) + '"/></svg></span>' +
+        '<span class="gc-peer-name">' + name + '</span>' +
+        '<span class="gc-peer-meta">' + entry.platform + ' · ' + entry.id + '</span>';
+      const input = label.querySelector('input');
+      input.addEventListener('change', () => {
+        if (input.checked) pendingGroupPeers.add(name);
+        else pendingGroupPeers.delete(name);
+        label.classList.toggle('checked', input.checked);
+        syncGroupConfirmState();
+      });
+      list.appendChild(label);
+    });
+    document.getElementById('groupConfirmPeerEmpty').hidden = candidates.length > 0;
+    syncGroupConfirmState();
+  }
+  function openGroupConfirm(name) {
+    const entry = deviceCatalog[name];
+    if (!entry || entry.status !== 'connected') return;
+    pendingGroupMaster = name;
+    pendingGroupPeers = new Set();
+    const candidates = Object.keys(deviceCatalog).filter(key => key !== name && deviceCatalog[key].status === 'connected');
+    candidates.forEach(key => pendingGroupPeers.add(key));
+    document.getElementById('groupConfirmSub').textContent = '主控设备：' + name + ' · ' + entry.platform;
+    document.getElementById('groupConfirmDevice').textContent = name + ' · ' + entry.platform + ' · ' + entry.id + ' · ' + entry.group;
+    renderGroupConfirmPeers();
+    const overlay = document.getElementById('groupConfirmOverlay');
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+  function closeGroupConfirm() {
+    pendingGroupMaster = null;
+    pendingGroupPeers = new Set();
+    const overlay = document.getElementById('groupConfirmOverlay');
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+  document.getElementById('cancelGroupConfirmBtn').addEventListener('click', closeGroupConfirm);
+  document.getElementById('confirmGroupConfirmBtn').addEventListener('click', () => {
+    const master = pendingGroupMaster;
+    const peers = [...pendingGroupPeers].filter(name => name !== master && deviceCatalog[name] && deviceCatalog[name].status === 'connected');
+    if (!master || deviceCatalog[master].status !== 'connected' || !peers.length) return;
+    closeGroupConfirm();
+    openWall('group', master, null, new Set([master, ...peers]));
+    toast('已开启群控模式：' + master + ' 为主控，键鼠同步 ' + (1 + peers.length) + ' 台设备');
+  });
+  document.getElementById('groupConfirmOverlay').addEventListener('click', event => {
+    if (event.target.id === 'groupConfirmOverlay') closeGroupConfirm();
+  });
+  function syncWallLayout() {
+    const cards = [...wallGrid.querySelectorAll('.all-device-card')];
+    const filtered = cards.filter(card => !wallSelection || wallSelection.has(card.dataset.device));
+    const pageCount = Math.max(1, Math.ceil(filtered.length / WALL_PAGE_SIZE));
+    wallPage = Math.min(Math.max(1, wallPage), pageCount);
+    cards.forEach(card => { card.style.display = 'none'; });
+    const pageCards = filtered.slice((wallPage - 1) * WALL_PAGE_SIZE, wallPage * WALL_PAGE_SIZE);
+    pageCards.forEach(card => { card.style.display = ''; });
+    const count = pageCards.length;
+    const cols = count <= 1 ? 1 : count <= 4 ? 2 : 3;
+    wallGrid.dataset.cols = String(cols);
+    wallGrid.dataset.single = count === 1 ? 'true' : 'false';
+    if (wallSubtitle) wallSubtitle.textContent = (wallSelection ? '已选设备 · ' : '') + '实时预览 · ' + filtered.length + ' 台设备';
+    if (wallPageLabel) wallPageLabel.textContent = wallPage + ' / ' + pageCount;
+    if (wallPrev) wallPrev.disabled = wallPage <= 1;
+    if (wallNext) wallNext.disabled = wallPage >= pageCount;
+  }
+  function bindGroupTabs(tabsId, grid) {
+    const tabs = document.querySelectorAll('#' + tabsId + ' .group-tab[data-group]');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(item => item.classList.remove('active'));
+        tab.classList.add('active');
+        const group = tab.dataset.group;
+        grid.querySelectorAll('.all-device-card').forEach(card => {
+          card.style.display = (group === 'all' || card.dataset.group === group) ? '' : 'none';
+        });
+      });
+    });
+  }
+  bindGroupTabs('groupTabs', allDeviceGrid);
+
+  // 监控墙多设备工作区：选择模式与批量操作（作用于当前监控墙所选设备，全选可跨分页）
+  const wallBatchToggleBtn = document.getElementById('wallBatchToggleBtn');
+  const wallBatchCount = document.getElementById('wallBatchCount');
+  const wallBatchSelectAllBtn = document.getElementById('wallBatchSelectAllBtn');
+  const wallBatchActionIds = ['wallBatchConnectBtn', 'wallBatchDisconnectBtn', 'wallBatchMuteBtn', 'wallBatchUnmuteBtn', 'wallBatchFileBtn'];
+  function wallScopedNames() {
+    const allNames = [...wallGrid.querySelectorAll('.all-device-card')].map(card => card.dataset.device);
+    return wallSelection ? allNames.filter(name => wallSelection.has(name)) : allNames;
+  }
+  function syncWallBatchUi() {
+    const active = wallBatchMode && wallMode === 'monitor';
+    wallOverlay.classList.toggle('is-batch', active);
+    wallBatchToggleBtn.textContent = active ? '退出选择' : '选择';
+    wallBatchToggleBtn.classList.toggle('active', active);
+    wallGrid.querySelectorAll('.all-device-card').forEach(card => {
+      card.classList.toggle('selected', active && wallBatchSelected.has(card.dataset.device));
+    });
+    wallBatchCount.textContent = String(wallBatchSelected.size);
+    const scoped = wallScopedNames();
+    const allSelected = scoped.length > 0 && scoped.every(name => wallBatchSelected.has(name));
+    wallBatchSelectAllBtn.textContent = allSelected ? '取消全选' : '全选';
+    wallBatchActionIds.forEach(id => { document.getElementById(id).disabled = wallBatchSelected.size === 0; });
+  }
+  function setWallBatchMode(force) {
+    wallBatchMode = typeof force === 'boolean' ? force : !wallBatchMode;
+    if (wallMode !== 'monitor') wallBatchMode = false;
+    if (!wallBatchMode) wallBatchSelected.clear();
+    syncWallBatchUi();
+  }
+  function toggleWallBatchCard(card) {
+    const name = card.dataset.device;
+    if (wallBatchSelected.has(name)) wallBatchSelected.delete(name);
+    else wallBatchSelected.add(name);
+    syncWallBatchUi();
+  }
+  function selectedConnectedNames() {
+    return [...wallBatchSelected].filter(name => deviceCatalog[name] && deviceCatalog[name].status === 'connected');
+  }
+  const batchConfirmOverlay = document.getElementById('batchConfirmOverlay');
+  let pendingWallBatchAction = null;
+  let pendingWallBatchTargets = [];
+  function openBatchConfirm(action, names) {
+    pendingWallBatchAction = action;
+    pendingWallBatchTargets = [...names];
+    const isDisconnect = action === 'disconnect';
+    document.getElementById('batchConfirmTitle').textContent = isDisconnect ? '确认断开所选设备？' : '确认分发文件？';
+    document.getElementById('batchConfirmSub').textContent = isDisconnect
+      ? '以下已连接设备将断开连接，排队中的操作会被取消'
+      : '以下已连接设备将接收本次文件分发，最多并行 4 个，其余排队';
+    document.getElementById('batchConfirmCount').textContent = names.length + ' 台';
+    const list = document.getElementById('batchConfirmList');
+    list.innerHTML = '';
+    names.forEach(name => {
+      const entry = deviceCatalog[name];
+      const row = document.createElement('div');
+      row.className = 'batch-confirm-target';
+      row.innerHTML =
+        '<span class="gc-peer-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + platformIconId(entry.platform) + '"/></svg></span>' +
+        '<b>' + name + '</b>' +
+        '<span class="batch-confirm-meta">' + entry.platform + ' · ' + entry.id + '</span>';
+      list.appendChild(row);
+    });
+    document.getElementById('batchConfirmPoints').innerHTML = isDisconnect
+      ? '<li>仅断开清单中的已连接设备，其他连接不受影响。</li><li>断开后监控墙卡片、全部设备页与侧栏状态会同步更新。</li>'
+      : '<li>文件进度可在对应的独立会话窗口查看。</li><li>操作目标以本次确认清单为准，不随之后的选择变化。</li>';
+    document.getElementById('batchConfirmHint').textContent = isDisconnect
+      ? '确认后断开以上 ' + names.length + ' 台设备'
+      : '确认后向以上 ' + names.length + ' 台设备分发文件';
+    document.getElementById('confirmBatchConfirmBtn').textContent = isDisconnect ? '确认断开' : '确认分发';
+    batchConfirmOverlay.classList.add('open');
+    batchConfirmOverlay.setAttribute('aria-hidden', 'false');
+  }
+  function closeBatchConfirm() {
+    pendingWallBatchAction = null;
+    pendingWallBatchTargets = [];
+    batchConfirmOverlay.classList.remove('open');
+    batchConfirmOverlay.setAttribute('aria-hidden', 'true');
+  }
+  document.getElementById('cancelBatchConfirmBtn').addEventListener('click', closeBatchConfirm);
+  document.getElementById('confirmBatchConfirmBtn').addEventListener('click', () => {
+    const action = pendingWallBatchAction;
+    const names = pendingWallBatchTargets.filter(name => deviceCatalog[name] && deviceCatalog[name].status === 'connected');
+    closeBatchConfirm();
+    if (!names.length) { toast('清单中没有已连接设备'); return; }
+    if (action === 'disconnect') {
+      names.forEach(name => setDeviceStatus(name, 'online'));
+      toast('已断开 ' + names.length + ' 台设备');
+    } else if (action === 'file') {
+      toast('文件分发：已向 ' + names.length + ' 台设备发起' + (names.length > 4 ? '，最多并行 4 个，其余排队中' : ''));
+    }
+  });
+  batchConfirmOverlay.addEventListener('click', event => {
+    if (event.target === batchConfirmOverlay) closeBatchConfirm();
+  });
+  function updateDevicesNote() {
+    const entries = Object.values(deviceCatalog);
+    const connected = entries.filter(entry => entry.status === 'connected').length;
+    const online = entries.filter(entry => entry.status === 'online').length;
+    const note = document.getElementById('devicesNote');
+    if (!note) return;
+    note.textContent = '共 ' + entries.length + ' 台设备 · ' + connected + ' 台已连接 · ' + online + ' 台在线；设备库负责分组、添加与设备管理，点击卡片进入单个设备页，可拖拽调整顺序；点击「开启监控墙」选择设备后进入多设备工作区，监控墙内提供实时预览、翻页与批量操作；上次选择会自动记住。';
+  }
+  function setSidebarDeviceConnected(name, connected) {
+    const link = document.querySelector('.device-link[data-device="' + name + '"]');
+    if (!link) return;
+    link.dataset.status = connected ? 'connected' : 'online';
+    const existing = link.querySelector('.conn-icon');
+    if (connected && !existing) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'conn-icon');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.innerHTML = '<path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/>';
+      link.appendChild(svg);
+    } else if (!connected && existing) {
+      existing.remove();
+    }
+  }
+  function setDeviceStatus(name, status) {
+    const entry = deviceCatalog[name];
+    if (!entry) return;
+    entry.status = status;
+    const label = status === 'connected' ? '已连接' : status === 'offline' ? '离线' : '在线';
+    document.querySelectorAll('.all-device-card[data-device="' + name + '"]').forEach(card => {
+      const chip = card.querySelector('.status-chip');
+      if (!chip) return;
+      chip.className = 'status-chip ' + status;
+      chip.innerHTML = '<span class="dot"></span>' + label;
+    });
+    if (status !== 'offline') setSidebarDeviceConnected(name, status === 'connected');
+    if (currentEntry && currentEntry.name === name) {
+      currentEntry.status = status;
+      if (status !== 'connected') {
+        controlling = false;
+        groupControlling = false;
+        if (focusViewOnly) {
+          focusViewOnly = false;
+          if (sessionViewOnlyBtn) sessionViewOnlyBtn.classList.remove('active');
+        }
+      }
+      devicePill.innerHTML = '<span class="dot"></span>' + label;
+      devicePill.className = 'pill ' + (status === 'offline' ? 'warn' : 'ok');
+      renderDeviceState();
+    }
+    updateDevicesNote();
+    syncWallBatchUi();
+  }
+  wallBatchToggleBtn.addEventListener('click', () => setWallBatchMode());
+  document.getElementById('wallBatchCancelBtn').addEventListener('click', () => setWallBatchMode(false));
+  wallBatchSelectAllBtn.addEventListener('click', () => {
+    const scoped = wallScopedNames();
+    const allSelected = scoped.length > 0 && scoped.every(name => wallBatchSelected.has(name));
+    scoped.forEach(name => {
+      if (allSelected) wallBatchSelected.delete(name);
+      else wallBatchSelected.add(name);
+    });
+    syncWallBatchUi();
+  });
+  document.getElementById('wallBatchConnectBtn').addEventListener('click', () => {
+    const names = [...wallBatchSelected].filter(name => deviceCatalog[name] && deviceCatalog[name].status === 'online');
+    if (!names.length) { toast('所选设备中没有可连接的在线设备'); return; }
+    names.forEach(name => setDeviceStatus(name, 'connected'));
+    toast('正在连接 ' + names.length + ' 台设备' + (names.length > 4 ? '，最多并行 4 个，其余排队中' : ''));
+  });
+  document.getElementById('wallBatchDisconnectBtn').addEventListener('click', () => {
+    const names = selectedConnectedNames();
+    if (!names.length) { toast('所选设备中没有已连接设备'); return; }
+    openBatchConfirm('disconnect', names);
+  });
+  document.getElementById('wallBatchMuteBtn').addEventListener('click', () => {
+    const names = selectedConnectedNames();
+    if (!names.length) { toast('所选设备中没有已连接设备'); return; }
+    toast('已对 ' + names.length + ' 台已连接设备执行静音');
+  });
+  document.getElementById('wallBatchUnmuteBtn').addEventListener('click', () => {
+    const names = selectedConnectedNames();
+    if (!names.length) { toast('所选设备中没有已连接设备'); return; }
+    toast('已对 ' + names.length + ' 台已连接设备取消静音');
+  });
+  document.getElementById('wallBatchFileBtn').addEventListener('click', () => {
+    const names = selectedConnectedNames();
+    if (!names.length) { toast('所选设备中没有已连接设备'); return; }
+    openBatchConfirm('file', names);
+  });
+  let draggedLibCard = null;
+  allDeviceGrid.querySelectorAll('.lib-card').forEach(card => {
+    card.draggable = true;
+    card.addEventListener('dragstart', event => {
+      draggedLibCard = card;
+      event.dataTransfer.effectAllowed = 'move';
+    });
+    card.addEventListener('dragover', event => {
+      if (!draggedLibCard || draggedLibCard === card) return;
+      event.preventDefault();
+    });
+    card.addEventListener('drop', event => {
+      if (!draggedLibCard || draggedLibCard === card) return;
+      event.preventDefault();
+      const from = draggedLibCard;
+      const marker = document.createComment('');
+      card.parentNode.insertBefore(marker, card);
+      from.parentNode.insertBefore(card, from);
+      marker.parentNode.insertBefore(from, marker);
+      marker.remove();
+      toast('已调整设备顺序，手动顺序优先于在线排序');
+    });
+    card.addEventListener('dragend', () => { draggedLibCard = null; });
+  });
+  syncWallBatchUi();
+  updateDevicesNote();
+  document.getElementById('wallCompactBtn').addEventListener('click', () => {
+    const active = wallOverlay.classList.toggle('is-compact');
+    const button = document.getElementById('wallCompactBtn');
+    button.classList.toggle('active', active);
+    button.textContent = active ? '退出精简' : '精简模式';
+    toast(active ? '已开启精简模式：隐藏卡片名称与设备信息' : '已退出精简模式');
+  });
+  document.getElementById('wallNetworkBtn').addEventListener('click', () => document.getElementById('networkPanel').classList.add('open'));
+  wallPrev.addEventListener('click', () => { if (wallPage > 1) { wallPage -= 1; syncWallLayout(); } });
+  wallNext.addEventListener('click', () => { wallPage += 1; syncWallLayout(); });
+  syncWallLayout();
+  const disconnectAllBtn = document.getElementById('disconnectAllBtn');
+  disconnectAllBtn.addEventListener('click', () => {
+    const wasGroup = wallMode === 'group';
+    const groupMasterForExit = groupMasterName;
+    const connectedNames = Object.keys(deviceCatalog).filter(name => deviceCatalog[name].status === 'connected');
+    connectedNames.forEach(name => setDeviceStatus(name, 'online'));
+    controlling = false;
+    groupControlling = false;
+    groupMasterName = null;
+    groupMemberNames = null;
+    if (wasGroup) {
+      wallMode = 'monitor';
+      closeWall();
+      const target = groupMasterForExit && deviceCatalog[groupMasterForExit] ? groupMasterForExit : (currentEntry ? currentEntry.name : null);
+      if (target) openDevice(target);
+      groupControlling = false;
+      controlling = false;
+      groupMemberNames = null;
+      if (currentEntry) renderDeviceState();
+    }
+    syncWallBatchUi();
+    updateDevicesNote();
+    toast(connectedNames.length ? '已断开全部已连接设备（' + connectedNames.length + ' 台）' + (wasGroup ? '，群控已结束' : '') : '当前没有已连接设备');
+  });
+  document.getElementById('sideStatus').addEventListener('click', () => document.getElementById('networkPanel').classList.add('open'));
+  document.getElementById('closeNetwork').addEventListener('click', () => document.getElementById('networkPanel').classList.remove('open'));
+
+  // 初始页面与设置页标签切换
+  const deviceHash = location.hash === '#device' || location.hash === '#devices-focus';
+  const requestedPage = (location.hash || '#start').slice(1);
+  if (deviceHash) {
+    openDevice('Dev Workstation');
+  } else if (requestedPage === 'wall-select') {
+    showPage('devices');
+    openWallSelectDialog();
+  } else if (requestedPage === 'wall') {
+    showPage('devices');
+    openWall('monitor');
+  } else if (requestedPage === 'wall-group') {
+    openDevice('Dev Workstation');
+    openWall('group', 'Dev Workstation');
+  } else {
+    showPage(pageTitles[requestedPage] ? requestedPage : 'start');
+  }
+
+  document.querySelectorAll('[data-settings-tab]').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('[data-settings-tab]').forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      const tab = button.dataset.settingsTab;
+      document.getElementById('settings-general').hidden = tab !== 'general';
+      document.getElementById('settings-wall').hidden = tab !== 'wall';
+    });
+  });
+</script>
+</body>
+</html>

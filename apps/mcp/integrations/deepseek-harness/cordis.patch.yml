@@ -1,0 +1,3 @@
+- insert:
+    - id: steerdesk-sidebar
+      name: '@chunkdash/dsh-steerdesk-sidebar'

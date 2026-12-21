@@ -1,0 +1,4 @@
+#define STEERDESK_FILE_DESCRIPTION "SteerDesk Service"
+#define STEERDESK_ORIGINAL_FILENAME "steerdesk_service.exe"
+
+#include "version_info.rcinc"

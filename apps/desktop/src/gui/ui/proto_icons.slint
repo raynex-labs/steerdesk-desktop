@@ -1,0 +1,197 @@
+// Prototype line icons. Paths mirror docs/prototype/main-window-redesign.html.
+export enum ProtoIconKind {
+    none,
+    assist,
+    start,
+    recent,
+    devices,
+    all-devices,
+    link,
+    bell,
+    menu,
+    settings,
+    info,
+    refresh,
+    feedback,
+    input,
+    copy,
+    check,
+    eye,
+    eye-off,
+    edit,
+    tags,
+    trash,
+    key,
+    lock,
+    wall,
+    fullscreen,
+    close,
+    arrow-right,
+    external,
+    play,
+    chevron-down,
+    chevron-up,
+    chevron-left,
+    chevron-right,
+    platform-windows,
+    platform-macos,
+    platform-linux,
+    platform-android,
+    platform-ios,
+    platform-other,
+}
+
+export component ProtoIcon inherits Rectangle {
+    in property <ProtoIconKind> kind: ProtoIconKind.none;
+    in property <length> size: 18px;
+    in property <color> icon-color: #1c2940;
+    in property <float> weight: 1.8;
+
+    width: root.size;
+    height: root.size;
+    visible: root.kind != ProtoIconKind.none;
+
+    private property <bool> filled: root.kind == ProtoIconKind.platform-windows
+        || root.kind == ProtoIconKind.platform-macos || root.kind == ProtoIconKind.play;
+
+    pure function outline-path(kind: ProtoIconKind) -> string {
+        if kind == ProtoIconKind.assist {
+            return "M4 13 V12 A8 8 0 0 1 20 12 V13 M5 12.5 A2 2 0 0 1 7 14.5 V17 A2 2 0 0 1 5 19 A2 2 0 0 1 3 17 V14.5 A2 2 0 0 1 5 12.5 Z M19 12.5 A2 2 0 0 1 21 14.5 V17 A2 2 0 0 1 19 19 A2 2 0 0 1 17 17 V14.5 A2 2 0 0 1 19 12.5 Z M19 19 A4 4 0 0 1 15 21 H13";
+        }
+        if kind == ProtoIconKind.start {
+            return "M12 4 V14 M8 10 L12 14 L16 10 M5 17 V19 A2 2 0 0 0 7 21 H17 A2 2 0 0 0 19 19 V17";
+        }
+        if kind == ProtoIconKind.recent {
+            return "M4 12 A8 8 0 1 0 20 12 A8 8 0 1 0 4 12 Z M12 7 V12 L15 14";
+        }
+        if kind == ProtoIconKind.devices || kind == ProtoIconKind.platform-other {
+            return "M5 4 H19 A2 2 0 0 1 21 6 V15 A2 2 0 0 1 19 17 H5 A2 2 0 0 1 3 15 V6 A2 2 0 0 1 5 4 Z M8 21 H16";
+        }
+        if kind == ProtoIconKind.all-devices {
+            return "M4.5 3 H9.5 A1.5 1.5 0 0 1 11 4.5 V9.5 A1.5 1.5 0 0 1 9.5 11 H4.5 A1.5 1.5 0 0 1 3 9.5 V4.5 A1.5 1.5 0 0 1 4.5 3 Z M14.5 3 H19.5 A1.5 1.5 0 0 1 21 4.5 V9.5 A1.5 1.5 0 0 1 19.5 11 H14.5 A1.5 1.5 0 0 1 13 9.5 V4.5 A1.5 1.5 0 0 1 14.5 3 Z M4.5 13 H9.5 A1.5 1.5 0 0 1 11 14.5 V19.5 A1.5 1.5 0 0 1 9.5 21 H4.5 A1.5 1.5 0 0 1 3 19.5 V14.5 A1.5 1.5 0 0 1 4.5 13 Z M14.5 13 H19.5 A1.5 1.5 0 0 1 21 14.5 V19.5 A1.5 1.5 0 0 1 19.5 21 H14.5 A1.5 1.5 0 0 1 13 19.5 V14.5 A1.5 1.5 0 0 1 14.5 13 Z";
+        }
+        if kind == ProtoIconKind.link {
+            return "M10 13 A5 5 0 0 0 17.1 13 L19.1 11 A5 5 0 0 0 12 3.9 L10.9 5 M14 11 A5 5 0 0 0 6.9 11 L4.9 13 A5 5 0 0 0 12 20.1 L13.1 19";
+        }
+        if kind == ProtoIconKind.bell {
+            return "M18 8 A6 6 0 0 0 6 8 C6 15 3 15 3 17 H21 C21 15 18 15 18 8 M10 21 H14";
+        }
+        if kind == ProtoIconKind.menu {
+            return "M4 7 H20 M4 12 H20 M4 17 H20";
+        }
+        if kind == ProtoIconKind.settings {
+            return "M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12 Z M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z";
+        }
+        if kind == ProtoIconKind.info {
+            return "M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 Z M12 11 V16 M12 8 L12 8.01";
+        }
+        if kind == ProtoIconKind.refresh {
+            return "M20 11 A8 8 0 1 0 17.7 17.3 M20 4 V11 H13";
+        }
+        if kind == ProtoIconKind.feedback {
+            return "M21 15 A2 2 0 0 1 19 17 H7 L3 21 V5 A2 2 0 0 1 5 3 H19 A2 2 0 0 1 21 5 Z";
+        }
+        if kind == ProtoIconKind.input {
+            return "M7 3 H17 A3 3 0 0 1 20 6 V18 A3 3 0 0 1 17 21 H7 A3 3 0 0 1 4 18 V6 A3 3 0 0 1 7 3 Z M8 8 H16 M8 12 H16 M8 16 H13";
+        }
+        if kind == ProtoIconKind.copy {
+            return "M11 9 H18 A2 2 0 0 1 20 11 V18 A2 2 0 0 1 18 20 H11 A2 2 0 0 1 9 18 V11 A2 2 0 0 1 11 9 Z M5 15 V6 A2 2 0 0 1 7 4 H16";
+        }
+        if kind == ProtoIconKind.check {
+            return "M5 12.5 L10 17.5 L19 7.5";
+        }
+        if kind == ProtoIconKind.eye {
+            return "M2 12 C2 12 5.5 5 12 5 C18.5 5 22 12 22 12 C22 12 18.5 19 12 19 C5.5 19 2 12 2 12 Z M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12 Z";
+        }
+        if kind == ProtoIconKind.eye-off {
+            return "M2 12 C2 12 5.5 5 12 5 C18.5 5 22 12 22 12 C22 12 18.5 19 12 19 C5.5 19 2 12 2 12 Z M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12 Z M3 3 L21 21";
+        }
+        if kind == ProtoIconKind.edit {
+            return "M12 20 H21 M16.5 3.5 A2.1 2.1 0 0 1 19.5 6.5 L8 18 L4 19 L5 15 Z";
+        }
+        if kind == ProtoIconKind.tags {
+            return "M3 3 H10 L21 14 L14 21 L3 10 Z M6 7 A1 1 0 1 0 8 7 A1 1 0 1 0 6 7 Z";
+        }
+        if kind == ProtoIconKind.trash {
+            return "M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 21 H17 L18 7 M10 11 V17 M14 11 V17";
+        }
+        if kind == ProtoIconKind.key {
+            return "M4 15 A4 4 0 1 0 12 15 A4 4 0 1 0 4 15 Z M10.8 12.2 L20 3 M17 6 L20 9 M14 9 L17 12";
+        }
+        if kind == ProtoIconKind.lock {
+            return "M6 11 H18 A2 2 0 0 1 20 13 V19 A2 2 0 0 1 18 21 H6 A2 2 0 0 1 4 19 V13 A2 2 0 0 1 6 11 Z M8 11 V7 A4 4 0 0 1 16 7 V11 M12 15 V17";
+        }
+        if kind == ProtoIconKind.wall {
+            return "M4 3 H8 A1 1 0 0 1 9 4 V8 A1 1 0 0 1 8 9 H4 A1 1 0 0 1 3 8 V4 A1 1 0 0 1 4 3 Z M10.5 3 H14.5 A1 1 0 0 1 15.5 4 V8 A1 1 0 0 1 14.5 9 H10.5 A1 1 0 0 1 9.5 8 V4 A1 1 0 0 1 10.5 3 Z M17 3 H21 A1 1 0 0 1 22 4 V8 A1 1 0 0 1 21 9 H17 A1 1 0 0 1 16 8 V4 A1 1 0 0 1 17 3 Z M4 9.5 H8 A1 1 0 0 1 9 10.5 V14.5 A1 1 0 0 1 8 15.5 H4 A1 1 0 0 1 3 14.5 V10.5 A1 1 0 0 1 4 9.5 Z M10.5 9.5 H14.5 A1 1 0 0 1 15.5 10.5 V14.5 A1 1 0 0 1 14.5 15.5 H10.5 A1 1 0 0 1 9.5 14.5 V10.5 A1 1 0 0 1 10.5 9.5 Z M17 9.5 H21 A1 1 0 0 1 22 10.5 V14.5 A1 1 0 0 1 21 15.5 H17 A1 1 0 0 1 16 14.5 V10.5 A1 1 0 0 1 17 9.5 Z M4 16 H8 A1 1 0 0 1 9 17 V21 A1 1 0 0 1 8 22 H4 A1 1 0 0 1 3 21 V17 A1 1 0 0 1 4 16 Z M10.5 16 H14.5 A1 1 0 0 1 15.5 17 V21 A1 1 0 0 1 14.5 22 H10.5 A1 1 0 0 1 9.5 21 V17 A1 1 0 0 1 10.5 16 Z M17 16 H21 A1 1 0 0 1 22 17 V21 A1 1 0 0 1 21 22 H17 A1 1 0 0 1 16 21 V17 A1 1 0 0 1 17 16 Z";
+        }
+        if kind == ProtoIconKind.fullscreen {
+            return "M8 3 H5 A2 2 0 0 0 3 5 V8 M16 3 H19 A2 2 0 0 1 21 5 V8 M8 21 H5 A2 2 0 0 1 3 19 V16 M16 21 H19 A2 2 0 0 0 21 19 V16";
+        }
+        if kind == ProtoIconKind.close {
+            return "M5 5 L19 19 M19 5 L5 19";
+        }
+        if kind == ProtoIconKind.arrow-right {
+            return "M5 12 H19 M13 6 L19 12 L13 18";
+        }
+        if kind == ProtoIconKind.external {
+            return "M7 17 L17 7 M8 7 H17 V16";
+        }
+        if kind == ProtoIconKind.play {
+            return "M7 5 V19 L19 12 Z";
+        }
+        if kind == ProtoIconKind.chevron-down {
+            return "M6 9 L12 15 L18 9";
+        }
+        if kind == ProtoIconKind.chevron-up {
+            return "M6 15 L12 9 L18 15";
+        }
+        if kind == ProtoIconKind.chevron-left {
+            return "M15 6 L9 12 L15 18";
+        }
+        if kind == ProtoIconKind.chevron-right {
+            return "M9 6 L15 12 L9 18";
+        }
+        if kind == ProtoIconKind.platform-windows {
+            return "M3 3.6 L10.6 2.5 V11.3 H3 Z M11.7 2.3 L21 1 V11.3 H11.7 Z M3 12.4 H10.6 V21.2 L3 20.1 Z M11.7 12.4 H21 V23 L11.7 21.7 Z";
+        }
+        if kind == ProtoIconKind.platform-macos {
+            return "M16.7 12.7c0-2.2 1.8-3.2 1.9-3.3-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.6.8-3.3.8-.7 0-1.8-.8-2.9-.8-1.5 0-2.9.9-3.6 2.2-1.6 2.7-.4 6.7 1.1 8.9.7 1.1 1.6 2.3 2.8 2.2 1.1 0 1.6-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 2-1.1 2.7-2.2.8-1.2 1.2-2.4 1.2-2.5-.1 0-2.5-1-2.5-3.6zM14.4 6c.6-.8 1-1.8 1-2.8-1 0-2.1.7-2.7 1.5-.6.7-1.1 1.7-1 2.7 1.1.1 2.2-.6 2.7-1.4z";
+        }
+        if kind == ProtoIconKind.platform-linux {
+            return "M12 3.2c-2.2 0-3.6 1.7-3.6 4 0 1.4.3 2.4-.4 3.8-1 1.7-2 3.3-2 5.3 0 2.6 2.5 4.1 6 4.1s6-1.5 6-4.1c0-2-1-3.6-2-5.3-.7-1.4-.4-2.4-.4-3.8 0-2.3-1.4-4-3.6-4z M10.6 10.1 L12 10.9 L13.4 10.1 M9.6 20.1 V21.5 M14.4 20.1 V21.5";
+        }
+        if kind == ProtoIconKind.platform-android {
+            return "M8.2 5.8 L6.8 4 M15.8 5.8 L17.2 4 M6.8 10a5.2 5.2 0 0 1 10.4 0v6.3a2 2 0 0 1-2 2H8.8a2 2 0 0 1-2-2z";
+        }
+        if kind == ProtoIconKind.platform-ios {
+            return "M9.1 2.5 H14.9 A2.6 2.6 0 0 1 17.5 5.1 V18.9 A2.6 2.6 0 0 1 14.9 21.5 H9.1 A2.6 2.6 0 0 1 6.5 18.9 V5.1 A2.6 2.6 0 0 1 9.1 2.5 Z M10.3 5.6 H13.7 M10.8 18.5 H13.2";
+        }
+        return "";
+    }
+
+    private property <string> dots-path: root.kind == ProtoIconKind.platform-linux
+        ? "M9.6 7.4 A0.6 0.6 0 1 0 10.8 7.4 A0.6 0.6 0 1 0 9.6 7.4 Z M13.2 7.4 A0.6 0.6 0 1 0 14.4 7.4 A0.6 0.6 0 1 0 13.2 7.4 Z"
+        : root.kind == ProtoIconKind.platform-android
+        ? "M9.1 8.4 A0.7 0.7 0 1 0 10.5 8.4 A0.7 0.7 0 1 0 9.1 8.4 Z M13.5 8.4 A0.7 0.7 0 1 0 14.9 8.4 A0.7 0.7 0 1 0 13.5 8.4 Z"
+        : "";
+
+    Path {
+        x: 0px; y: 0px;
+        width: root.width; height: root.height;
+        viewbox-width: 24; viewbox-height: 24;
+        commands: root.outline-path(root.kind);
+        fill: root.filled ? root.icon-color : transparent;
+        stroke: root.filled ? transparent : root.icon-color;
+        stroke-width: root.filled ? 0px : root.weight * root.size / 24;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+    if root.dots-path != "": Path {
+        x: 0px; y: 0px;
+        width: root.width; height: root.height;
+        viewbox-width: 24; viewbox-height: 24;
+        commands: root.dots-path;
+        fill: root.icon-color;
+        stroke-width: 0px;
+    }
+}

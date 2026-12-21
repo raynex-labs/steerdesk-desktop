@@ -1,0 +1,3 @@
+#define STEERDESK_FILE_DESCRIPTION "SteerDesk Installer File Helper"
+#define STEERDESK_ORIGINAL_FILENAME "steerdesk_install_files.exe"
+#include "version_info.rcinc"

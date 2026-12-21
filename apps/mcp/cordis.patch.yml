@@ -1,0 +1,3 @@
+- insert:
+    - id: steerdesk
+      name: '@chunkdash/steerdesk-mcp'

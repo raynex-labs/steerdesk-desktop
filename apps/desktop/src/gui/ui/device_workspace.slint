@@ -1,0 +1,1220 @@
+import { UiTheme } from "ui_theme.slint";
+import { WorkbenchStyle, WorkbenchButton } from "workbench_controls.slint";
+import { ControlStyle, IconButton } from "common.slint";
+import { ProtoIcon, ProtoIconKind } from "proto_icons.slint";
+import { UiRadius } from "ui_radius.slint";
+import { SurfaceSeparator, FlatSurface, UiSurface } from "ui_surface.slint";
+import { DeviceEntry, GalleryTile } from "gallery_view.slint";
+import { GalleryMenuButton } from "gallery_menu_button.slint";
+import { GalleryStrings } from "device_strings.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export global WorkspaceStrings {
+    in-out property <string> devices: "全部设备";
+    in-out property <string> open-wall: "开启监控墙";
+    in-out property <string> add: "添加";
+    in-out property <string> connected: "已连接";
+    in-out property <string> online: "在线";
+    in-out property <string> offline: "离线";
+    in-out property <string> unknown: "未连接";
+    in-out property <string> connect: "连接";
+    in-out property <string> disconnect: "断开连接";
+    in-out property <string> control: "接管操控";
+    in-out property <string> release: "释放操控";
+    in-out property <string> group-control: "开启群控";
+    in-out property <string> close-group: "关闭群控";
+    in-out property <string> fullscreen: "全屏";
+    in-out property <string> open-session: "独立会话";
+    in-out property <string> choose: "选择";
+    in-out property <string> exit-choose: "退出选择";
+    in-out property <string> compact: "精简模式";
+    in-out property <string> network: "网络状态";
+    in-out property <string> disconnect-all: "断开全部设备";
+    in-out property <string> exit-wall: "退出全屏";
+    in-out property <string> all: "全选";
+    in-out property <string> none: "取消全选";
+    in-out property <string> mute: "静音";
+    in-out property <string> unmute: "取消静音";
+    in-out property <string> send-file: "分发文件";
+    in-out property <string> cancel: "取消";
+    in-out property <string> selected: "已选";
+    in-out property <string> devices-unit: "台";
+    in-out property <string> preview: "只读预览";
+    in-out property <string> controlling: "正在接管操控";
+    in-out property <string> view-only: "仅观看";
+    in-out property <string> group-master: "群控中 · 主控";
+    in-out property <string> syncing: "同步中";
+    in-out property <string> no-peers: "暂无其他参与设备";
+    in-out property <string> sync-count: "键鼠同步";
+    in-out property <string> view-only-hint: "只读预览，接管后才发送键鼠";
+    in-out property <string> group-hint: "仅观看时不能接管或开启群控";
+    in-out property <string> manage-groups: "管理分组";
+    in-out property <string> rename-group: "重命名";
+    in-out property <string> delete-group: "删除";
+    in-out property <string> close: "关闭";
+    in-out property <string> no-groups: "还没有分组";
+    in-out property <string> devices-note-tail: "；设备库负责分组、添加与设备管理，点击卡片进入单个设备页，可拖拽调整顺序；点击「开启监控墙」选择设备后进入多设备工作区，监控墙内提供实时预览、翻页与批量操作；上次选择会自动记住。";
+}
+
+export component PlatformBadge inherits Rectangle {
+    in property <string> platform;
+    in property <length> size: 22px;
+    in property <bool> subtle: false;
+    pure function platform-icon(platform: string) -> ProtoIconKind {
+        if platform == "windows" { return ProtoIconKind.platform-windows; }
+        if platform == "macos" { return ProtoIconKind.platform-macos; }
+        if platform == "linux" { return ProtoIconKind.platform-linux; }
+        if platform == "android" { return ProtoIconKind.platform-android; }
+        if platform == "ios" { return ProtoIconKind.platform-ios; }
+        return ProtoIconKind.platform-other;
+    }
+    private property <length> icon-size: root.subtle
+        ? (root.size >= 20px ? root.size : root.size - 3px)
+        : (root.size >= 22px ? 14px : max(10px, root.size - 6px));
+    width: root.size; height: root.size;
+    border-radius: root.size >= 34px ? 10px : root.size >= 22px ? 7px : 5px;
+    background: root.subtle ? transparent : UiTheme.pick(#f5f7fb, #23262b);
+    ProtoIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        kind: root.platform-icon(root.platform);
+        size: root.icon-size;
+        icon-color: UiTheme.pick(#7c8ba1, #9aa7b8);
+    }
+}
+
+export component StatusChip inherits Rectangle {
+    in property <bool> connected;
+    in property <bool> online;
+    in property <bool> known: true;
+    preferred-width: label.preferred-width + 22px;
+    width: label.preferred-width + 22px; height: 22px; border-radius: 11px;
+    background: root.connected ? UiTheme.pick(#e8f1ff, #1b2d49)
+        : root.online ? UiTheme.pick(#e7f7ef, #173a2a)
+        : UiTheme.pick(#f1f3f5, #2a2b2f);
+    Rectangle {
+        x: 7px; y: (parent.height - self.height) / 2;
+        width: 6px; height: 6px; border-radius: 3px;
+        background: root.connected ? UiTheme.pick(#2563eb, #8db4ff)
+            : root.online ? WorkbenchStyle.success : WorkbenchStyle.muted;
+    }
+    label := Text {
+        x: 17px; width: self.preferred-width; height: parent.height;
+        text: root.connected ? WorkspaceStrings.connected
+            : root.online ? WorkspaceStrings.online
+            : root.known ? WorkspaceStrings.offline : WorkspaceStrings.unknown;
+        font-size: 10px; font-weight: 600;
+        color: root.connected ? UiTheme.pick(#2563eb, #8db4ff)
+            : root.online ? WorkbenchStyle.success : WorkbenchStyle.muted-text;
+        vertical-alignment: center; accessible-role: none;
+    }
+}
+
+component GroupTabButton inherits Rectangle {
+    in property <string> label;
+    in property <int> count: -1;
+    in property <bool> selected: false;
+    callback clicked;
+    width: tab-text.preferred-width + 20px;
+    height: 30px;
+    border-radius: 8px;
+    background: root.selected ? UiTheme.pick(#e8f1ff, #1b2d49)
+        : touch.has-hover ? UiTheme.pick(#eef2f8, #242a33) : transparent;
+    accessible-role: tab;
+    accessible-label: root.label;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.clicked(); }
+    tab-text := Text {
+        width: parent.width; height: parent.height;
+        text: root.label + (root.count >= 0 ? " " + root.count : "");
+        font-size: 12px; font-weight: root.selected ? 600 : 500;
+        color: root.selected ? UiTheme.pick(#2563eb, #8db4ff) : WorkbenchStyle.muted-text;
+        horizontal-alignment: center; vertical-alignment: center;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component DeviceLibraryPage inherits Rectangle {
+    in property <[DeviceEntry]> devices;
+    in property <[string]> groups;
+    in property <[int]> group-counts;
+    in property <int> total-count: 0;
+    in property <int> connected-count: 0;
+    in property <int> online-count: 0;
+    in-out property <int> group-index: 0;
+    out property <int> columns: 2;
+    callback open-device(string);
+    callback open-wall;
+    callback add-menu(string);
+    callback manage-groups;
+    callback select-group(int);
+    callback edit-device(string, string);
+    callback edit-groups(string, string);
+    callback remove-device(string);
+    callback swap-devices(string, string) -> bool;
+
+    function group-count(index: int) -> int {
+        return index < root.group-counts.length ? root.group-counts[index]
+            : index == 0 ? root.devices.length : -1;
+    }
+    function rows() -> int {
+        return root.devices.length == 0 ? 0 : floor((root.devices.length - 1) / 2) + 1;
+    }
+    private property <int> total: root.total-count > 0 ? root.total-count : root.devices.length;
+    private property <length> grid-top: 92px;
+    private property <length> grid-height: root.rows() == 0 ? 0px : root.rows() * 78px - 12px;
+    private property <length> drag-column-width: max(160px, (root.width - 56px - 26px) / 2) + 12px;
+    private property <string> drag-source;
+    private property <bool> dragging: false;
+    private property <length> drag-start-x;
+    private property <length> drag-start-y;
+    private property <length> drag-x;
+    private property <length> drag-y;
+    function card-index-at(x: length, y: length) -> int {
+        if x < 0px || y < 0px || x >= root.drag-column-width * 2 || y >= root.rows() * 78px { return -1; }
+        let column = floor(x / root.drag-column-width);
+        let row = floor(y / 78px);
+        let index = row * 2 + column;
+        return index >= 0 && index < root.devices.length ? index : -1;
+    }
+
+    background: transparent;
+
+    note := Text {
+        x: 28px; y: 4px; width: parent.width - 56px;
+        height: self.preferred-height;
+        text: "共 " + root.total + " 台设备 · " + root.connected-count + " 台已连接 · "
+            + root.online-count + " 台在线" + WorkspaceStrings.devices-note-tail;
+        font-size: 12px; color: WorkbenchStyle.muted-text; wrap: word-wrap;
+    }
+
+    toolbar := Rectangle {
+        x: 28px; y: note.y + note.height + 10px;
+        width: parent.width - 56px; height: 30px;
+        tabs := HorizontalLayout {
+            x: 0px; y: 0px; height: 30px; spacing: 2px;
+            width: max(0px, open-wall-button.x - 12px);
+            for group[index] in root.groups: GroupTabButton {
+                label: group;
+                count: root.group-count(index);
+                selected: index == root.group-index;
+                clicked => { root.select-group(index); }
+            }
+            WorkbenchButton {
+                width: self.content-width; height: 30px; quiet: true;
+                label-padding: 8px; text-size: 12px;
+                text: "＋ " + WorkspaceStrings.manage-groups;
+                text-color: WorkbenchStyle.muted-text;
+                clicked => { root.manage-groups(); }
+            }
+        }
+        add-button := GalleryMenuButton {
+            x: parent.width - self.width; y: 0px;
+            width: max(92px, self.preferred-button-width); height: 30px;
+            horizontal-padding: 10px;
+            text: "＋ " + WorkspaceStrings.add;
+            menu-width: 188px;
+            items: [
+                { label: GalleryStrings.texts[154], enabled: true, disabled-reason: "" },
+                { label: GalleryStrings.texts[238], enabled: true, disabled-reason: "" },
+                { label: GalleryStrings.texts[155], enabled: true, disabled-reason: "" },
+            ];
+            selected(index) => {
+                if index == 0 { root.add-menu("id"); }
+                else if index == 1 { root.add-menu("ip"); }
+                else { root.add-menu("import"); }
+            }
+        }
+        open-wall-button := WorkbenchButton {
+            x: add-button.x - 8px - self.width; y: 0px;
+            width: 104px; height: 30px;
+            primary: true; text-size: 12px;
+            text: WorkspaceStrings.open-wall;
+            enabled: root.devices.length > 0;
+            clicked => { root.open-wall(); }
+        }
+    }
+
+    if root.devices.length == 0: Text {
+        x: 28px; y: root.grid-top + 40px; width: parent.width - 56px; height: 80px;
+        text: "还没有设备，点击「添加」保存一台设备";
+        font-size: 13px; color: WorkbenchStyle.muted-text;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    if root.devices.length > 0: card-scroll := ScrollView {
+        x: 28px; y: root.grid-top; width: parent.width - 56px;
+        height: parent.height - root.grid-top - 12px;
+        content-width: self.width;
+        content-height: root.grid-height;
+        horizontal-scrollbar-policy: always-off;
+        vertical-scrollbar-policy: as-needed;
+        viewport := Rectangle {
+            width: parent.width; height: root.grid-height;
+            private property <float> card-w: max(160, (self.width / 1px - 26) / 2);
+            for device[index] in root.devices: card := Rectangle {
+                private property <bool> drag-target: root.dragging
+                    && root.card-index-at(root.drag-x, root.drag-y) == index;
+                x: mod(index, 2) * (parent.card-w * 1px + 12px);
+                y: floor(index / 2) * 78px;
+                width: parent.card-w * 1px; height: 66px;
+                background: card.drag-target ? UiTheme.pick(#eef5ff, #1f2b3f)
+                    : card-touch.has-hover ? UiTheme.pick(#fbfdff, #242830) : UiTheme.surface;
+                border-radius: UiRadius.surface;
+                border-width: 1px;
+                border-color: card.drag-target ? UiTheme.pick(#2563eb, #5b8def)
+                    : card-touch.has-hover ? UiTheme.pick(#c3d5f5, #3f5a86) : UiSurface.edge;
+                opacity: root.dragging && root.drag-source == device.id ? 0.55 : 1;
+                clip: false;
+
+                card-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    pointer-event(event) => {
+                        let px = card.x + self.mouse-x;
+                        let py = card.y + self.mouse-y;
+                        if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                            root.drag-source = device.id;
+                            root.dragging = false;
+                            root.drag-start-x = px; root.drag-start-y = py;
+                            root.drag-x = px; root.drag-y = py;
+                        } else if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
+                            if root.drag-source != device.id { return; }
+                            let source = root.drag-source;
+                            let was-dragging = root.dragging;
+                            let target = was-dragging ? root.card-index-at(px, py) : -1;
+                            root.dragging = false; root.drag-source = "";
+                            if was-dragging {
+                                if target >= 0 && root.devices[target].id != source {
+                                    root.swap-devices(source, root.devices[target].id);
+                                }
+                            } else {
+                                root.open-device(device.id);
+                            }
+                        } else if event.kind == PointerEventKind.cancel {
+                            root.dragging = false; root.drag-source = "";
+                        }
+                    }
+                    moved => {
+                        if root.drag-source == device.id {
+                            let px = card.x + self.mouse-x;
+                            let py = card.y + self.mouse-y;
+                            root.drag-x = px; root.drag-y = py;
+                            if abs(px - root.drag-start-x) >= 6px || abs(py - root.drag-start-y) >= 6px {
+                                root.dragging = true;
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    x: 12px; y: 14px; width: 38px; height: 38px;
+                    border-radius: 10px;
+                    background: UiTheme.pick(#f5f7fb, #23262b);
+                    PlatformBadge {
+                        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                        size: 20px; subtle: true;
+                        platform: device.platform;
+                    }
+                }
+                Text {
+                    x: 58px; y: 10px;
+                    width: max(0px, status-chip.x - self.x - 8px); height: 20px;
+                    text: device.name; font-size: 13px; font-weight: 600;
+                    color: WorkbenchStyle.text; vertical-alignment: center;
+                    overflow: elide; accessible-role: none;
+                }
+                Text {
+                    x: 58px; y: 31px;
+                    width: max(0px, status-chip.x - self.x - 8px); height: 17px;
+                    text: (device.platform == "windows" ? "Windows"
+                        : device.platform == "macos" ? "macOS"
+                        : device.platform == "linux" ? "Linux"
+                        : device.platform == "android" ? "Android"
+                        : device.platform == "ios" ? "iOS"
+                        : device.platform == "harmonyos" ? "HarmonyOS" : "—")
+                        + (device.endpoint != "" ? " · " + device.endpoint : "")
+                        + (device.group-names != "" ? " · " + device.group-names : "");
+                    font-size: 11px; color: WorkbenchStyle.muted-text;
+                    vertical-alignment: center; overflow: elide;
+                    accessible-role: none;
+                }
+                menu-button := GalleryMenuButton {
+                    x: parent.width - 32px; y: 12px; width: 24px; height: 24px;
+                    compact-trigger: true; menu-width: 160px; z: 2;
+                    items: [
+                        { label: "别名", enabled: true, disabled-reason: "" },
+                        { label: "分组", enabled: true, disabled-reason: "" },
+                        { label: "移除", enabled: true, disabled-reason: "" },
+                    ];
+                    selected(index) => {
+                        if index == 0 { root.edit-device(device.id, device.name); }
+                        else if index == 1 { root.edit-groups(device.id, device.name); }
+                        else { root.remove-device(device.id); }
+                    }
+                }
+                status-chip := StatusChip {
+                    x: menu-button.x - self.width - 8px; y: 13px;
+                    connected: device.connected; online: device.online;
+                    known: device.presence-known;
+                }
+            }
+        }
+    }
+}
+
+export component WallToolButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    in property <bool> enabled-flag: true;
+    callback clicked;
+    width: self.preferred-width + 20px;
+    preferred-width: wlabel.preferred-width + 20px;
+    height: 28px; border-radius: 6px;
+    background: root.active ? #2563eb : (!root.enabled-flag ? #1a2130 : #232c3d);
+    border-width: 1px; border-color: root.active ? #2563eb : #2f3a4d;
+    opacity: root.enabled-flag ? 1 : 0.45;
+    accessible-role: button; accessible-label: root.label; accessible-enabled: root.enabled-flag;
+    accessible-action-default => { if root.enabled-flag { root.clicked(); } }
+    wlabel := Text {
+        width: parent.width; height: parent.height;
+        text: root.label; color: root.active ? white : #d5deec;
+        font-size: 11px; font-weight: 500;
+        horizontal-alignment: center; vertical-alignment: center;
+        accessible-role: none;
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { if root.enabled-flag { root.clicked(); } } }
+}
+
+// 单个设备页：页头次级操作按钮
+component DetailHeadButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> danger: false;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    height: 30px;
+    width: label.preferred-width + 22px;
+    border-radius: UiRadius.control;
+    background: !root.enabled ? UiTheme.pick(#f3f5f8, #23252a)
+        : touch.pressed ? (root.danger ? UiTheme.pick(#f4dedb, #4a2629) : ControlStyle.pressed)
+        : touch.has-hover ? (root.danger ? UiTheme.pick(#fff4f2, #382426) : ControlStyle.hover)
+        : UiTheme.surface;
+    border-width: 1px;
+    border-color: root.danger ? UiTheme.pick(#f0c6c2, #5c3438) : UiSurface.edge;
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+
+    label := Text {
+        width: parent.width; height: parent.height;
+        text: root.text;
+        color: !root.enabled ? UiTheme.disabled-text
+             : root.danger ? UiTheme.error-text(#b42318)
+             : WorkbenchStyle.text;
+        font-size: 12px; font-weight: 500;
+        horizontal-alignment: center; vertical-alignment: center;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+// 画面悬浮条上的深色胶囊（会话开关）
+// 壁纸卡片底部工具条上的深色胶囊
+component HeroChip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active: false;
+    in property <bool> enabled: true;
+    in property <string> tooltip;
+    callback clicked;
+
+    height: 30px;
+    width: label.preferred-width + 24px;
+    border-radius: 15px;
+    background: !root.enabled ? #ffffff0f
+        : root.active ? #22c55e38 : #ffffff10;
+    border-width: 1px;
+    border-color: !root.enabled ? #ffffff14
+        : root.active ? #4ade8080 : #ffffff1f;
+    opacity: root.enabled ? 1 : 0.4;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-checked: root.active;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+
+    label := Text {
+        width: parent.width; height: parent.height;
+        text: root.text; font-size: 12px; font-weight: 500;
+        color: !root.enabled ? #8a95a8 : root.active ? #c9f7da : #d7e2f2;
+        horizontal-alignment: center; vertical-alignment: center;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { if (root.enabled) { root.clicked(); } }
+    }
+    if touch.has-hover && root.tooltip != "": Rectangle {
+        x: min(parent.width - self.width, 0px);
+        y: -self.height - 6px;
+        width: tip.preferred-width + 16px; height: 24px;
+        background: #22252be8; border-radius: 6px; z: 20;
+        tip := Text {
+            text: root.tooltip; color: white; font-size: 11px;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+    }
+}
+
+component InfoRow inherits Rectangle {
+    in property <string> text;
+    in property <string> value;
+    height: 24px;
+    Text {
+        x: 0px; width: 90px; height: parent.height;
+        text: root.text; font-size: 12px; color: UiTheme.muted-text;
+        vertical-alignment: center; accessible-role: none;
+    }
+    Text {
+        x: 90px; width: parent.width - 90px; height: parent.height;
+        text: root.value; font-size: 12px; font-weight: 600;
+        color: WorkbenchStyle.text;
+        horizontal-alignment: right; vertical-alignment: center; overflow: elide;
+        accessible-role: none;
+    }
+}
+
+component InfoActionButton inherits Rectangle {
+    in property <string> text;
+    callback clicked;
+    height: 30px;
+    border-radius: UiRadius.control;
+    background: touch.has-hover ? ControlStyle.hover : UiTheme.surface;
+    border-width: 1px;
+    border-color: UiSurface.edge;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    Text {
+        width: parent.width; height: parent.height;
+        text: root.text; font-size: 12px; color: WorkbenchStyle.text;
+        horizontal-alignment: center; vertical-alignment: center;
+        accessible-role: none;
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// 设备信息：页头按钮 + 信息弹层（承载设备身份，不再只有会话）
+component DeviceInfoButton inherits Rectangle {
+    in property <string> device-name;
+    in property <string> device-id;
+    in property <string> platform;
+    in property <string> group-names;
+    in property <string> status-text;
+    callback edit-alias;
+    callback edit-groups;
+
+    pure function platform-label(value: string) -> string {
+        if value == "windows" { return "Windows"; }
+        if value == "macos" { return "macOS"; }
+        if value == "linux" { return "Linux"; }
+        if value == "android" { return "Android"; }
+        if value == "ios" { return "iOS"; }
+        if value == "harmonyos" { return "HarmonyOS"; }
+        return "—";
+    }
+
+    height: 30px;
+    width: label.preferred-width + 22px;
+    border-radius: UiRadius.control;
+    background: touch.has-hover || popup.is-open ? ControlStyle.hover : UiTheme.surface;
+    border-width: 1px;
+    border-color: UiSurface.edge;
+    accessible-role: button;
+    accessible-label: label.text;
+    accessible-expandable: true;
+    accessible-expanded: popup.is-open;
+    accessible-action-expand => { if !popup.is-open { popup.show(); } }
+    accessible-action-default => { if popup.is-open { popup.close(); } else { popup.show(); } }
+
+    label := Text {
+        width: parent.width; height: parent.height;
+        text: "设备信息"; font-size: 12px; font-weight: 500;
+        color: WorkbenchStyle.text;
+        horizontal-alignment: center; vertical-alignment: center;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { if popup.is-open { popup.close(); } else { popup.show(); } }
+    }
+
+    popup := PopupWindow {
+        x: root.width - self.width;
+        y: root.height + 8px;
+        width: 300px;
+        height: 224px;
+        close-policy: close-on-click-outside;
+        forward-focus: info-focus;
+        info-focus := FocusScope {
+            width: parent.width; height: parent.height;
+            key-pressed(event) => {
+                if event.text == Key.Escape { popup.close(); return accept; }
+                return reject;
+            }
+            FlatSurface {
+                width: parent.width; height: parent.height;
+                background: UiTheme.surface;
+                outline-color: UiSurface.edge;
+                border-radius: UiRadius.menu;
+                PlatformBadge { x: 12px; y: 12px; size: 36px; platform: root.platform; }
+                Text {
+                    x: 58px; y: 12px; width: parent.width - 70px; height: 20px;
+                    text: root.device-name; font-size: 13.5px; font-weight: 700;
+                    color: WorkbenchStyle.text; overflow: elide; vertical-alignment: center;
+                    accessible-role: none;
+                }
+                Text {
+                    x: 58px; y: 32px; width: parent.width - 70px; height: 16px;
+                    text: root.status-text;
+                    font-size: 11px; color: UiTheme.muted-text;
+                    overflow: elide; vertical-alignment: center;
+                    accessible-role: none;
+                }
+                SurfaceSeparator { x: 12px; y: 58px; width: parent.width - 24px; }
+                InfoRow { x: 12px; y: 70px; width: parent.width - 24px; text: "设备 ID"; value: root.device-id; }
+                InfoRow { x: 12px; y: 94px; width: parent.width - 24px; text: "平台"; value: root.platform-label(root.platform); }
+                InfoRow { x: 12px; y: 118px; width: parent.width - 24px; text: "分组"; value: root.group-names == "" ? "未分组" : root.group-names; }
+                InfoRow { x: 12px; y: 142px; width: parent.width - 24px; text: "状态"; value: root.status-text; }
+                alias-button := InfoActionButton {
+                    x: 12px; y: 180px; width: (parent.width - 32px) / 2;
+                    text: "编辑别名";
+                    clicked => { popup.close(); root.edit-alias(); }
+                }
+                InfoActionButton {
+                    x: alias-button.x + alias-button.width + 8px; y: 180px;
+                    width: alias-button.width;
+                    text: "管理分组";
+                    clicked => { popup.close(); root.edit-groups(); }
+                }
+            }
+        }
+    }
+}
+
+export component DeviceDetailPage inherits Rectangle {
+    in property <GalleryTile> device;
+    in property <bool> group-controlling: false;
+    in property <image> wallpaper;
+    in property <bool> has-wallpaper: false;
+    in property <bool> view-mode: false;
+    callback open-remote;
+    callback toggle-view-mode;
+    callback send-file;
+    callback disconnect;
+    callback group;
+    callback edit-alias(string, string);
+    callback edit-groups(string, string, string);
+
+    private property <bool> connected: root.device.connected;
+    private property <bool> online: root.device.online;
+    private property <bool> known: root.device.presence-known;
+    private property <bool> busy: root.device.connecting && !root.device.connected;
+    private property <bool> actionable: root.connected || (root.online && !root.busy);
+    private property <bool> pulse: false;
+    private property <length> card-width: max(200px, root.width - 56px);
+    private property <length> wallpaper-height: max(180px, root.card-width * 9.0 / 21.0);
+    private property <string> platform-label: root.device.platform == "windows" ? "Windows"
+        : root.device.platform == "macos" ? "macOS"
+        : root.device.platform == "linux" ? "Linux"
+        : root.device.platform == "android" ? "Android"
+        : root.device.platform == "ios" ? "iOS"
+        : root.device.platform == "harmonyos" ? "HarmonyOS" : "";
+    private property <string> meta-line: (root.platform-label == "" ? ""
+            : root.platform-label + " · ")
+        + root.device.endpoint
+        + (root.device.group-names != "" ? " · " + root.device.group-names : "");
+    private property <string> state-text: !root.connected
+        ? (root.busy ? "正在连接…" : root.online ? "在线 · 未连接"
+           : root.known ? "离线" : "未连接")
+        : root.group-controlling ? "群控中" : "已连接";
+    private property <color> state-bg: !root.connected
+        ? (root.online ? UiTheme.pick(#eaf1fd, #1d2b45) : UiTheme.pick(#f1f3f5, #2a2b2f))
+        : UiTheme.pick(#e8f7ee, #173a2a);
+    private property <color> state-color: !root.connected
+        ? (root.online ? #2563eb : UiTheme.pick(#8592a6, #878b94))
+        : UiTheme.pick(#1d7a4f, #9ae1bc);
+    private property <string> hero-title: !root.connected
+        ? (root.busy ? "正在连接…" : root.online ? "尚未连接" : "设备离线")
+        : "远程桌面";
+    private property <string> hero-sub: !root.connected
+        ? (root.busy ? "正在连接「" + root.device.name + "」…"
+           : root.online ? "点击连接并打开远程桌面" : "设备离线，无法打开远程窗口")
+        : root.view-mode ? "以观看模式打开独立远程窗口" : "点击打开独立远程窗口";
+
+    background: WorkbenchStyle.canvas;
+
+    Timer {
+        interval: 600ms;
+        running: root.busy;
+        triggered => { root.pulse = !root.pulse; }
+    }
+
+    // 页头：状态 + 设备身份，次级操作与危险操作分开
+    head := Rectangle {
+        x: 28px; y: 12px; width: parent.width - 56px; height: 30px;
+        status-pill := Rectangle {
+            x: 0px; y: 3px;
+            width: pill-label.preferred-width + 26px; height: 24px; border-radius: 12px;
+            background: root.state-bg;
+            Rectangle {
+                x: 9px; y: (parent.height - self.height) / 2;
+                width: 7px; height: 7px; border-radius: 4px;
+                background: root.state-color;
+            }
+            pill-label := Text {
+                x: 21px; width: self.preferred-width; height: parent.height;
+                text: root.state-text; font-size: 11px; font-weight: 600;
+                color: root.state-color; vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+        disconnect-button := DetailHeadButton {
+            x: parent.width - self.width; y: 0px;
+            text: WorkspaceStrings.disconnect; danger: true;
+            enabled: root.connected;
+            clicked => { root.disconnect(); }
+        }
+        info-button := DeviceInfoButton {
+            x: disconnect-button.x - self.width - 8px; y: 0px;
+            device-name: root.device.name;
+            device-id: root.device.endpoint;
+            platform: root.device.platform;
+            group-names: root.device.group-names;
+            status-text: root.state-text;
+            edit-alias => { root.edit-alias(root.device.id, root.device.name); }
+            edit-groups => { root.edit-groups(root.device.id, root.device.name, root.device.endpoint); }
+        }
+        group-button := DetailHeadButton {
+            x: info-button.x - self.width - 8px; y: 0px;
+            text: root.group-controlling ? WorkspaceStrings.close-group : WorkspaceStrings.group-control;
+            enabled: root.connected;
+            clicked => { root.group(); }
+        }
+        Text {
+            x: status-pill.x + status-pill.width + 12px; y: 0px;
+            width: max(0px, group-button.x - self.x - 12px); height: parent.height;
+            text: root.meta-line;
+            font-size: 12px; color: WorkbenchStyle.muted-text;
+            vertical-alignment: center; overflow: elide;
+            accessible-role: none;
+        }
+    }
+
+    // 壁纸窗口：锁屏壁纸 + 底部拼接工具栏
+    card := Rectangle {
+        x: 28px; y: head.y + head.height + 12px;
+        width: root.card-width;
+        height: root.wallpaper-height + 48px;
+        border-radius: UiRadius.surface;
+        background: #0b1220;
+        clip: true;
+
+        hero := Rectangle {
+            x: 0px; y: 0px; width: parent.width; height: root.wallpaper-height;
+            background: @linear-gradient(155deg, #0b1a33 0%, #16305a 46%, #2b4a7a 72%, #6d7f9c 100%);
+            if root.has-wallpaper: Image {
+                width: parent.width; height: parent.height;
+                source: root.wallpaper; image-fit: cover;
+                opacity: root.connected ? 1 : 0.85;
+            }
+            Rectangle {
+                width: parent.width; height: parent.height;
+                background: root.online ? #060c1873 : #060c18c0;
+            }
+            Rectangle {
+                x: 0px; y: (parent.height - self.height) / 2;
+                width: parent.width; height: 96px;
+                lock-circle := Rectangle {
+                    x: (parent.width - self.width) / 2; y: 0px;
+                    width: 46px; height: 46px; border-radius: 23px;
+                    background: #ffffff29;
+                    opacity: root.busy ? (root.pulse ? 0.55 : 1) : 1;
+                    animate opacity { duration: 300ms; }
+                    ProtoIcon {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        kind: ProtoIconKind.lock; size: 22px;
+                        icon-color: #e8eefb;
+                    }
+                }
+                title := Text {
+                    x: 0px; y: lock-circle.y + lock-circle.height + 8px;
+                    width: parent.width; height: 22px;
+                    text: root.hero-title; font-size: 15px; font-weight: 700;
+                    color: #e8eefb; horizontal-alignment: center; vertical-alignment: center;
+                    accessible-role: none;
+                }
+                Text {
+                    x: 0px; y: title.y + title.height + 2px;
+                    width: parent.width; height: 18px;
+                    text: root.hero-sub; font-size: 12px;
+                    color: #c3d0e6; horizontal-alignment: center; vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+        }
+        hero-touch := TouchArea {
+            x: 0px; y: 0px; width: parent.width; height: root.wallpaper-height;
+            enabled: root.actionable;
+            mouse-cursor: root.actionable ? pointer : default;
+            clicked => { hero-focus.focus(); root.open-remote(); }
+        }
+        hero-focus := FocusScope {
+            width: 1px; height: 1px;
+            key-pressed(event) => {
+                if !root.actionable { return reject; }
+                if event.text == Key.Return || event.text == " " {
+                    root.open-remote();
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        accessible-role: button;
+        accessible-label: root.hero-title;
+        accessible-enabled: root.actionable;
+        accessible-action-default => { if (root.actionable) { root.open-remote(); } }
+
+        // 底部工具栏与壁纸拼接在同一张卡片内
+        bar := Rectangle {
+            x: 0px; y: root.wallpaper-height;
+            width: parent.width; height: 48px;
+            background: #0d1524;
+            Rectangle {
+                y: 0px; width: parent.width; height: 1px;
+                background: #ffffff1a;
+            }
+            file-chip := HeroChip {
+                x: 12px; y: 9px;
+                text: "文件传输"; enabled: root.connected;
+                clicked => { root.send-file(); }
+            }
+            view-chip := HeroChip {
+                x: file-chip.x + file-chip.width + 8px; y: 9px;
+                text: "观看模式"; active: root.view-mode;
+                enabled: root.online && !root.busy;
+                clicked => { root.toggle-view-mode(); }
+            }
+            terminal-chip := HeroChip {
+                x: view-chip.x + view-chip.width + 8px; y: 9px;
+                text: "终端"; enabled: false; tooltip: "即将支持";
+            }
+            port-chip := HeroChip {
+                x: terminal-chip.x + terminal-chip.width + 8px; y: 9px;
+                text: "端口映射"; enabled: false; tooltip: "即将支持";
+            }
+            Text {
+                x: port-chip.x + port-chip.width + 16px; y: 0px;
+                width: max(0px, parent.width - self.x - 12px);
+                height: parent.height;
+                text: "远程操作在独立窗口内进行";
+                font-size: 11px; color: #8ea0bb;
+                vertical-alignment: center; overflow: elide;
+                visible: parent.width > 620px;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+export component MonitorWallToolbar inherits Rectangle {
+    in property <int> page: 0;
+    in property <int> pages: 1;
+    in property <int> count: 0;
+    in property <bool> batch: false;
+    in property <bool> simplified: false;
+    out property <bool> compact-active: root.simplified;
+    callback page-prev;
+    callback page-next;
+    callback select-mode;
+    callback compact;
+    callback network;
+    callback disconnect-all;
+    callback close;
+
+    height: 56px;
+    background: #151b28;
+    // Left: workspace title, live count and page switcher.
+    Rectangle {
+        x: 16px; y: 12px; width: 30px; height: 30px; border-radius: 8px;
+        background: #25324a;
+        ProtoIcon {
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            kind: ProtoIconKind.wall; size: 17px;
+            icon-color: #8db4ff;
+        }
+    }
+    Text {
+        x: 56px; y: 8px; height: 20px;
+        width: min(150px, max(0px, parent.width - 360px));
+        text: "监控墙"; color: white; font-size: 14px; font-weight: 600;
+        vertical-alignment: center; overflow: elide;
+    }
+    Text {
+        x: 56px; y: 27px; height: 16px;
+        width: min(220px, max(0px, parent.width - 360px));
+        text: "实时预览 · " + root.count + " 台设备";
+        color: #8b9bb4; font-size: 10px; vertical-alignment: center; overflow: elide;
+    }
+    Rectangle {
+        x: 230px; y: 14px; width: 112px; height: 28px; border-radius: 7px;
+        background: #1b2434; border-width: 1px; border-color: #2c3a52;
+        visible: parent.width > 520px;
+        Rectangle {
+            x: 2px; y: 2px; width: 26px; height: 24px; border-radius: 5px;
+            background: prev-touch.enabled && prev-touch.has-hover ? #293752 : transparent;
+            ProtoIcon {
+                x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                kind: ProtoIconKind.chevron-left; size: 13px;
+                icon-color: #c7d2e3;
+            }
+            prev-touch := TouchArea {
+                enabled: root.pages > 1 && root.page > 0;
+                mouse-cursor: self.enabled ? pointer : default;
+                clicked => { root.page-prev(); }
+            }
+        }
+        Rectangle {
+            x: parent.width - 28px; y: 2px; width: 26px; height: 24px; border-radius: 5px;
+            background: next-touch.enabled && next-touch.has-hover ? #293752 : transparent;
+            ProtoIcon {
+                x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                kind: ProtoIconKind.chevron-right; size: 13px;
+                icon-color: #c7d2e3;
+            }
+            next-touch := TouchArea {
+                enabled: root.pages > 1 && root.page + 1 < root.pages;
+                mouse-cursor: self.enabled ? pointer : default;
+                clicked => { root.page-next(); }
+            }
+        }
+        Text {
+            x: 28px; width: parent.width - 56px; height: parent.height;
+            text: (root.page + 1) + " / " + max(1, root.pages);
+            color: #d5deec; font-size: 11px; font-weight: 500;
+            horizontal-alignment: center; vertical-alignment: center;
+            accessible-role: text;
+        }
+    }
+    // Right-aligned action row; offsets are computed so the buttons stay flush
+    // with the right edge at any window width.
+    HorizontalLayout {
+        x: max(360px, parent.width - 530px); y: 14px;
+        width: min(parent.width - 380px, 510px);
+        height: 28px; spacing: 6px;
+        alignment: end;
+        WallToolButton {
+            label: root.batch ? WorkspaceStrings.exit-choose : WorkspaceStrings.choose;
+            active: root.batch;
+            clicked => { root.select-mode(); }
+        }
+        WallToolButton {
+            label: WorkspaceStrings.compact;
+            active: root.simplified;
+            clicked => { root.compact(); }
+        }
+        WallToolButton { label: WorkspaceStrings.network; clicked => { root.network(); } }
+        WallToolButton { label: WorkspaceStrings.disconnect-all; clicked => { root.disconnect-all(); } }
+        WallToolButton { label: WorkspaceStrings.exit-wall; clicked => { root.close(); } }
+    }
+}
+export component MonitorWallPage inherits Rectangle {
+    in property <[GalleryTile]> tiles;
+    in property <int> page: 0;
+    in property <int> pages: 1;
+    in property <bool> batch: false;
+    in property <bool> simplified: false;
+    in property <int> selected-count: 0;
+    callback select-mode;
+    callback toggle-card(string);
+    callback open-device(string);
+    callback page-prev;
+    callback page-next;
+    callback compact;
+    callback network;
+    callback disconnect-all;
+    callback close;
+    callback batch-action(string);
+    callback select-all;
+
+    background: #0f1420;
+    private property <int> count: root.tiles.length;
+    private property <int> columns: count <= 1 ? 1 : count <= 2 ? 2 : count <= 4 ? 2 : 3;
+    private property <int> rows: count <= 2 ? 1 : count <= 4 ? 2 : 3;
+    private property <length> gap: 12px;
+    private property <length> body-top: 64px;
+    private property <length> body-bottom: root.batch ? 68px : 12px;
+    private property <float> grid-w: (root.width / 1px - 32 - gap / 1px * (columns - 1)) / columns;
+    private property <float> grid-h: (root.height / 1px - body-top / 1px
+        - body-bottom / 1px - gap / 1px * (rows - 1)) / rows;
+    private property <float> card-w: grid-w < grid-h * 1.6 ? grid-w : grid-h * 1.6;
+    private property <length> card-width: card-w * 1px;
+    private property <length> card-height: card-w * 0.625 * 1px;
+
+    MonitorWallToolbar {
+        y: 0px; width: parent.width;
+        page: root.page; pages: root.pages; count: count;
+        batch: root.batch; simplified: root.simplified;
+        page-prev => { root.page-prev(); }
+        page-next => { root.page-next(); }
+        select-mode => { root.select-mode(); }
+        compact => { root.compact(); }
+        network => { root.network(); }
+        disconnect-all => { root.disconnect-all(); }
+        close => { root.close(); }
+    }
+    if count == 0: Text {
+        width: parent.width; height: parent.height - 120px;
+        text: "所选设备当前不可用";
+        color: #8b9bb4; font-size: 14px;
+        horizontal-alignment: center; vertical-alignment: center;
+    }
+    for tile[index] in root.tiles: card := Rectangle {
+        x: 16px + mod(index, columns) * (card-width + gap);
+        y: body-top + floor(index / columns) * (card-height + gap);
+        width: card-width; height: card-height;
+        border-radius: 10px;
+        clip: true;
+        background: #1a2230;
+        border-width: tile.selected ? 2px : 1px;
+        border-color: tile.selected ? #3b82f6 : #2a3444;
+        if tile.has-frame && tile.connected: Image {
+            width: parent.width; height: parent.height;
+            source: tile.frame; image-fit: cover;
+            opacity: tile.stale ? 0.55 : 1;
+        }
+        if !tile.has-frame || !tile.connected: Rectangle {
+            width: parent.width; height: parent.height;
+            background: tile.online ? #1f2937 : #151a22;
+            Text {
+                width: parent.width; height: parent.height;
+                text: tile.status; color: #97a6bd; font-size: 12px;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+        Rectangle {
+            x: 10px; y: 10px;
+            width: state.preferred-width + 20px; height: 21px; border-radius: 10px;
+            background: tile.connected ? #16a34acc : #111827bb;
+            state := Text {
+                x: 7px; width: self.preferred-width; height: parent.height;
+                text: tile.connected ? WorkspaceStrings.connected
+                    : tile.online ? WorkspaceStrings.online : WorkspaceStrings.offline;
+                color: white; font-size: 9px; font-weight: 600;
+                vertical-alignment: center; accessible-role: none;
+            }
+        }
+        if !root.simplified && tile.platform != "": PlatformBadge {
+            x: parent.width - self.width - 10px; y: 10px;
+            size: 24px; platform: tile.platform;
+        }
+        if tile.selected: Rectangle {
+            width: parent.width; height: parent.height;
+            background: #2563eb22;
+        }
+        if !root.simplified: Rectangle {
+            y: parent.height - 40px; width: parent.width; height: 40px;
+            background: #0b1019cc;
+            Text {
+                x: 10px; y: 2px; width: parent.width - 20px; height: 20px;
+                text: tile.name; color: white; font-size: 11px; font-weight: 600;
+                vertical-alignment: center; overflow: elide;
+            }
+            Text {
+                x: 10px; y: 20px; width: parent.width - 20px; height: 16px;
+                text: tile.endpoint + (tile.group-names != "" ? " · " + tile.group-names : "");
+                color: #9fb0c8; font-size: 9px; vertical-alignment: center; overflow: elide;
+            }
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                if root.batch { root.toggle-card(tile.id); }
+                else { root.open-device(tile.id); }
+            }
+        }
+    }
+    if root.batch: Rectangle {
+        y: parent.height - 60px; width: parent.width; height: 56px;
+        background: #151b28;
+        Text {
+            x: 20px; width: 100px; height: parent.height;
+            text: WorkspaceStrings.selected + " " + root.selected-count + " " + WorkspaceStrings.devices-unit;
+            color: #c7d2e3; font-size: 11px; vertical-alignment: center;
+        }
+        WorkbenchButton {
+            x: 128px; y: 14px; width: 64px; height: 28px;
+            text: WorkspaceStrings.all;
+            enabled: count > 0;
+            clicked => { root.select-all(); }
+        }
+        WorkbenchButton {
+            x: 200px; y: 14px; width: 64px; height: 28px;
+            text: WorkspaceStrings.connect; enabled: root.selected-count > 0;
+            clicked => { root.batch-action("connect"); }
+        }
+        WorkbenchButton {
+            x: 272px; y: 14px; width: 64px; height: 28px;
+            text: "断开"; enabled: root.selected-count > 0;
+            clicked => { root.batch-action("disconnect"); }
+        }
+        WorkbenchButton {
+            x: 344px; y: 14px; width: 58px; height: 28px;
+            text: WorkspaceStrings.mute; enabled: root.selected-count > 0;
+            clicked => { root.batch-action("mute"); }
+        }
+        WorkbenchButton {
+            x: 410px; y: 14px; width: 76px; height: 28px;
+            text: WorkspaceStrings.unmute; enabled: root.selected-count > 0;
+            clicked => { root.batch-action("unmute"); }
+        }
+        WorkbenchButton {
+            x: 494px; y: 14px; width: 82px; height: 28px;
+            text: WorkspaceStrings.send-file; enabled: root.selected-count > 0;
+            clicked => { root.batch-action("file"); }
+        }
+        WorkbenchButton {
+            x: parent.width - 84px; y: 14px; width: 64px; height: 28px;
+            text: WorkspaceStrings.cancel;
+            clicked => { root.select-mode(); }
+        }
+    }
+}
+export component GroupControlPage inherits Rectangle {
+    in property <[GalleryTile]> tiles;
+    in property <string> master-id;
+    in property <bool> compact-peers: false;
+    callback close;
+    callback network;
+    callback disconnect-all;
+    callback switch-master(string);
+    callback batch-action(string);
+
+    background: #0f1420;
+    private property <GalleryTile> master: root.master-tile;
+    private property <GalleryTile> master-tile: root.tiles.length > 0 ? root.tiles[0] : {};
+    // Slint has no lookup helper; the first tile is the master because the C++
+    // model keeps the confirmed master at the front of the group list.
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: 56px;
+        background: #151b28;
+        Text {
+            x: 20px; y: 0px; width: 190px; height: parent.height;
+            text: "群控模式"; color: white; font-size: 15px; font-weight: 600;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            x: 150px; y: 16px; width: chip.preferred-width + 24px; height: 24px;
+            border-radius: 12px; background: #1d4ed8;
+            chip := Text {
+                x: 12px; width: self.preferred-width; height: parent.height;
+                text: "主控 · " + root.master.name; color: white;
+                font-size: 10px; font-weight: 600; vertical-alignment: center;
+            }
+        }
+        WorkbenchButton {
+            x: parent.width - 320px; y: 14px; width: 84px; height: 28px;
+            text: "网络状态"; clicked => { root.network(); }
+        }
+        WorkbenchButton {
+            x: parent.width - 228px; y: 14px; width: 96px; height: 28px;
+            text: WorkspaceStrings.disconnect-all;
+            clicked => { root.disconnect-all(); }
+        }
+        WorkbenchButton {
+            x: parent.width - 124px; y: 14px; width: 104px; height: 28px;
+            text: WorkspaceStrings.close-group;
+            clicked => { root.close(); }
+        }
+    }
+    master-panel := Rectangle {
+        x: 16px; y: 72px;
+        width: parent.width - 32px - 248px;
+        height: parent.height - 88px;
+        background: #1a2230; border-radius: 10px; clip: true;
+        if root.master.has-frame && root.master.connected: Image {
+            width: parent.width; height: parent.height;
+            source: root.master.frame; image-fit: contain;
+        }
+        if !root.master.has-frame || !root.master.connected: Text {
+            width: parent.width; height: parent.height;
+            text: root.master.status; color: #97a6bd; font-size: 13px;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+        Rectangle {
+            x: 12px; y: 12px; width: badge.preferred-width + 20px; height: 22px;
+            border-radius: 11px; background: #2563ebdd;
+            badge := Text {
+                x: 9px; width: self.preferred-width; height: parent.height;
+                text: WorkspaceStrings.group-master; color: white;
+                font-size: 10px; font-weight: 600; vertical-alignment: center;
+            }
+        }
+        Rectangle {
+            y: parent.height - 42px; width: parent.width; height: 42px;
+            background: #0b1019cc;
+            Text {
+                x: 12px; y: 3px; width: parent.width - 24px; height: 20px;
+                text: root.master.name; color: white; font-size: 12px; font-weight: 600;
+            }
+            Text {
+                x: 12px; y: 21px; width: parent.width - 24px; height: 16px;
+                text: WorkspaceStrings.sync-count + " " + root.tiles.length + " " + WorkspaceStrings.devices-unit;
+                color: #9fb0c8; font-size: 10px;
+            }
+        }
+    }
+    peers-panel := Rectangle {
+        x: parent.width - 248px; y: 72px; width: 232px; height: parent.height - 88px;
+        VerticalLayout {
+            spacing: 8px;
+            for tile[index] in root.tiles: peer := Rectangle {
+                visible: index > 0;
+                height: self.visible ? 128px : 0px;
+                border-radius: 8px; clip: true;
+                background: #1a2230; border-width: 1px; border-color: #2a3444;
+                if tile.has-frame && tile.connected: Image {
+                    width: parent.width; height: parent.height - 26px;
+                    source: tile.frame; image-fit: cover;
+                }
+                if !tile.has-frame || !tile.connected: Text {
+                    width: parent.width; height: parent.height - 26px;
+                    text: tile.status; color: #97a6bd; font-size: 11px;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+                Text {
+                    x: 8px; y: parent.height - 24px; width: parent.width - 16px; height: 20px;
+                    text: tile.name; color: white; font-size: 10px;
+                    vertical-alignment: center; overflow: elide;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.switch-master(tile.id); }
+                }
+            }
+        }
+        if root.tiles.length <= 1: Text {
+            width: parent.width; height: 80px;
+            text: WorkspaceStrings.no-peers; color: #8b9bb4; font-size: 12px;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "steerdesk",
+  "interface": {
+    "displayName": "SteerDesk agent skills"
+  },
+  "plugins": [
+    {
+      "name": "steerdesk",
+      "source": {
+        "source": "local",
+        "path": "./plugins/steerdesk"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
