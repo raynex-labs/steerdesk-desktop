@@ -236,6 +236,9 @@ jobs:
   build-macos:
     name: Build on macOS
     needs: prepare-version
+    # GitHub-hosted macOS runners bill at the highest rate, so keep them out of
+    # every-push runs. Releases (v* tags) and explicit manual runs still build.
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.runner }}
     env:
       VERSION_NUM: ${{ needs.prepare-version.outputs.version }}

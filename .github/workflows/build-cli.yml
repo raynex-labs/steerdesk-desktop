@@ -12,31 +12,29 @@ permissions:
   contents: read
 
 jobs:
+  # GitHub-hosted macOS runners bill at the highest rate. Keep them out of
+  # every-push and pull-request runs; release calls (workflow_call) and manual
+  # runs still build all five targets.
+  select-matrix:
+    runs-on: ubuntu-24.04
+    outputs:
+      include: ${{ steps.matrix.outputs.include }}
+    steps:
+      - id: matrix
+        shell: bash
+        run: |
+          base='[{"runner":"ubuntu-22.04","target":"linux-x64","plat":"linux","arch":"x86_64"},{"runner":"ubuntu-22.04-arm","target":"linux-arm64","plat":"linux","arch":"arm64"},{"runner":"windows-2022","target":"win32-x64","plat":"windows","arch":"x64"}]'
+          if [[ "${{ github.event_name }}" != "push" && "${{ github.event_name }}" != "pull_request" ]]; then
+            base='[{"runner":"macos-15","target":"darwin-arm64","plat":"macosx","arch":"arm64"},{"runner":"macos-15-intel","target":"darwin-x64","plat":"macosx","arch":"x86_64"},{"runner":"ubuntu-22.04","target":"linux-x64","plat":"linux","arch":"x86_64"},{"runner":"ubuntu-22.04-arm","target":"linux-arm64","plat":"linux","arch":"arm64"},{"runner":"windows-2022","target":"win32-x64","plat":"windows","arch":"x64"}]'
+          fi
+          printf 'include=%s\n' "$base" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: select-matrix
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15
-            target: darwin-arm64
-            plat: macosx
-            arch: arm64
-          - runner: macos-15-intel
-            target: darwin-x64
-            plat: macosx
-            arch: x86_64
-          - runner: ubuntu-22.04
-            target: linux-x64
-            plat: linux
-            arch: x86_64
-          - runner: ubuntu-22.04-arm
-            target: linux-arm64
-            plat: linux
-            arch: arm64
-          - runner: windows-2022
-            target: win32-x64
-            plat: windows
-            arch: x64
+        include: ${{ fromJSON(needs.select-matrix.outputs.include) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     env:
