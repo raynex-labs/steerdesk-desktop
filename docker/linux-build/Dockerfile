@@ -159,7 +159,11 @@ COPY deps/submodules/minirtc/thirdparty ./deps/submodules/minirtc/thirdparty
 # Configure the real project manifests so the image cache stays aligned with
 # SteerDesk's exact dependency graph. Source files are intentionally excluded
 # from the Docker context; source-only changes therefore reuse this layer.
+# xmake 3.1.1 cannot parse this legacy non-semver version shipped in
+# xmake-repo; nothing in the dependency graph uses it.
 RUN xmake repo -u --root \
+    && sed -i '/v1\.1\.0\.20210209/d' \
+        /data/.xmake/repositories/xmake-repo/packages/n/named_type/xmake.lua \
     && xmake f -vD -m release --USE_CUDA=true --USE_WAYLAND=true \
         --cc=gcc-10 --cxx=g++-10 --root -y \
     && rm -rf /data/.xmake/cache /tmp/steerdesk-dependencies \

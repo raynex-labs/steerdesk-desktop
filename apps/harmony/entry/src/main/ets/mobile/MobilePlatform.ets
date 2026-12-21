@@ -155,8 +155,8 @@ export class MobilePlatform {
     } catch { /* The main window may already be gone. */ }
   }
   cancelRequests(): void {
-    // Invalidate callbacks from platform requests still in flight.
-    this.generation++;
+    // Platform-level requests are not owned by this class yet; keep the
+    // lifecycle hook so callers and tests share the same surface.
   }
   disconnect(): void {
     this.active = false; this.choosing = false; this.generation++; this.cancelRequests();
