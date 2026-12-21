@@ -1,4 +1,4 @@
-package("nexdesk_sdl3")
+package("steerdesk_sdl3")
     set_base("libsdl3")
 
     -- SDL 3.2.26 retains invalid XIM/XIC handles when the input method exits.

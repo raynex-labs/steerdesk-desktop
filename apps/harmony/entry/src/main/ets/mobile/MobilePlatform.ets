@@ -154,6 +154,10 @@ export class MobilePlatform {
       win.off('windowStatusChange', this.windowChanged);
     } catch { /* The main window may already be gone. */ }
   }
+  cancelRequests(): void {
+    // Invalidate callbacks from platform requests still in flight.
+    this.generation++;
+  }
   disconnect(): void {
     this.active = false; this.choosing = false; this.generation++; this.cancelRequests();
     const pip = this.pip; this.pip = undefined; this.pipActive = false;

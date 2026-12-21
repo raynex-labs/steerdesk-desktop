@@ -66,7 +66,7 @@ package("slint")
         add_resources("1.19.1", "winit", "https://static.crates.io/crates/winit/winit-0.30.13.crate#/winit-0.30.13.tar.gz",
             "a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d")
         add_patches("1.19.1", path.join(os.scriptdir(), "patches/1.19.1-local-winit.patch"),
-            "26cc183394e6391398ce25b5db3f6cd0eb468a212e1fad6dfb87b0bea5f2b665")
+            "56da9f1588590dbaea7539f8e59e3afcf1e824f058b2a4cdc8669f656956e4b3")
     end
     if is_plat("linux") then
         add_configs("wayland_keyboard_observer", {description = "Observe focused Wayland keyboard events in dispatch order", default = true, type = "boolean", readonly = true})
@@ -133,17 +133,17 @@ package("slint")
         local cmake = import("package.tools.cmake")
         local envs
         if package:is_plat("windows", "linux") then
-            if not os.isfile("nexdesk-winit/Cargo.toml") then
-                os.cp(path.join(package:resourcedir("winit"), "winit-0.30.13"), "nexdesk-winit")
+            if not os.isfile("steerdesk-winit/Cargo.toml") then
+                os.cp(path.join(package:resourcedir("winit"), "winit-0.30.13"), "steerdesk-winit")
             end
         end
-        if package:is_plat("linux") and not os.isfile("nexdesk-winit/src/platform_impl/linux/wayland/event_loop/keyboard_observer.rs") then
-            os.vrunv("git", {"apply", "--directory=nexdesk-winit", wayland_keyboard_patch})
+        if package:is_plat("linux") and not os.isfile("steerdesk-winit/src/platform_impl/linux/wayland/event_loop/keyboard_observer.rs") then
+            os.vrunv("git", {"apply", "--directory=steerdesk-winit", wayland_keyboard_patch})
         end
         if package:is_plat("windows") then
             -- Winit 0.30.13 tests the zero-valued MOUSE_MOVE_RELATIVE flag. Absolute
             -- tablet / virtual-desktop coordinates would become large camera deltas.
-            local raw_input = "nexdesk-winit/src/platform_impl/windows/event_loop.rs"
+            local raw_input = "steerdesk-winit/src/platform_impl/windows/event_loop.rs"
             io.replace(raw_input, "use windows_sys::Win32::Devices::HumanInterfaceDevice::MOUSE_MOVE_RELATIVE;",
                 "use windows_sys::Win32::Devices::HumanInterfaceDevice::MOUSE_MOVE_ABSOLUTE;", {plain = true})
             io.replace(raw_input, "if util::has_flag(mouse.usFlags as u32, MOUSE_MOVE_RELATIVE)",
