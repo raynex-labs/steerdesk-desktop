@@ -745,7 +745,7 @@ function setup_targets()
                 "apps/desktop/src/platform/windows/screen_capturer")
         elseif is_os("macosx") then
             add_files("apps/desktop/resources/macos/steerdesk.icns",
-                "apps/desktop/resources/macos/status_item.svg",
+                "apps/desktop/resources/macos/status_item.png",
                 {rule = "utils.bin2c", nozeroend = true})
             add_files("apps/desktop/src/platform/macos/gui/runtime/*.mm",
                 "apps/desktop/src/platform/macos/gui/tray/*.mm",

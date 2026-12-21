@@ -28,8 +28,8 @@ constexpr unsigned char kDockIcon[] = {
 #include "steerdesk.icns.h"
 };
 
-constexpr unsigned char kStatusItemSvg[] = {
-#include "status_item.svg.h"
+constexpr unsigned char kStatusItemPng[] = {
+#include "status_item.png.h"
 };
 }  // namespace
 
@@ -276,8 +276,8 @@ struct MacTrayImpl {
 
     [button setToolTip:NSStringFromUtf8(tooltip)];
 
-    NSData *image_data = [NSData dataWithBytes:kStatusItemSvg
-                                        length:sizeof(kStatusItemSvg)];
+    NSData *image_data = [NSData dataWithBytes:kStatusItemPng
+                                        length:sizeof(kStatusItemPng)];
     NSImage *status_icon = [[NSImage alloc] initWithData:image_data];
     if (status_icon) {
       [status_icon setTemplate:YES];
