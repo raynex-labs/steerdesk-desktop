@@ -51,6 +51,15 @@ jobs:
             runner: ubuntu-24.04-arm
             base_image: ubuntu:20.04
     steps:
+      - name: Free disk space
+        shell: bash
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo rm -rf /opt/hostedtoolcache
+          sudo apt-get clean
+          sudo docker image prune -af
+          df -hT /
       - name: Set candidate tag
         id: image
         run: |
@@ -108,6 +117,15 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     steps:
+      - name: Free disk space
+        shell: bash
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo rm -rf /opt/hostedtoolcache
+          sudo apt-get clean
+          sudo docker image prune -af
+          df -hT /
       - name: Set candidate tag
         run: |
           CANDIDATE_TAG="${IMAGE_NAME}:${STACK_TAG}-${GITHUB_SHA}-${{ matrix.arch }}"
