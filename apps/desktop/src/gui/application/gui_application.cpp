@@ -42,7 +42,9 @@
 
 #include "steerdesk_ui.h"
 #include "fa_solid_900.h"
+#include <app_version.h>
 #include "features/about/about_catalog.h"
+#include "features/release/release_check.h"
 #include "features/feedback/diagnostic_export.h"
 #include "features/file_transfer/transfer_notification_layout.h"
 #include "features/file_transfer/transfer_notification_state.h"
@@ -3297,6 +3299,13 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
           "无法打开浏览器，请访问 GitHub 项目页面。", localization_language_index_)));
     }
   });
+  main->on_check_for_updates([this] { BeginReleaseLookup(); });
+  main->on_open_update_download([this] {
+    if (release_download_url_.empty() ||
+        (release_download_url_.rfind("https://", 0) != 0 &&
+         release_download_url_.rfind("http://", 0) != 0)) return;
+    OpenUrl(release_download_url_);
+  });
   main->on_copy_diagnostics([this](bool failure) {
     const auto text = DiagnosticReport(failure);
     if (text.empty()) return false;
@@ -4037,6 +4046,7 @@ void GuiApplication::Tick() {
     }
   }
   PollDiagnosticExport();
+  PollReleaseLookup();
 #ifdef _WIN32
   PollWindowsPathDialog();
   TickLocalHost();
@@ -9343,6 +9353,68 @@ void GuiApplication::FinishDiagnosticExport(feedback::ExportError error) {
 
 bool GuiApplication::OpenUrl(const std::string& url) {
   return SDL_OpenURL(url.c_str());
+}
+
+void GuiApplication::BeginReleaseLookup() {
+  if (release_lookup_pending_) return;
+  auto& main = ui_->main;
+  main->set_update_checking(true);
+  main->set_update_failed(false);
+  main->set_update_unavailable(false);
+  main->set_update_available(false);
+  main->set_update_required(false);
+  main->set_update_notes("");
+  main->set_update_latest_version("");
+  main->set_update_has_download(false);
+  release_download_url_.clear();
+
+  // Public releases live on the signaling server the client is configured for.
+  const bool self_hosted = config_center_->IsSelfHosted();
+  const std::string host = self_hosted ? config_center_->GetSignalServerHost()
+                                       : config_center_->GetDefaultServerHost();
+  const int port = self_hosted ? config_center_->GetSignalServerPort()
+                               : config_center_->GetDefaultSignalServerPort();
+  release_lookup_pending_ = true;
+  std::packaged_task<release::Result()> task(
+      [host, port] { return release::Fetch(host, port); });
+  release_lookup_ = task.get_future();
+  std::thread(std::move(task)).detach();
+}
+
+void GuiApplication::PollReleaseLookup() {
+  if (!release_lookup_.valid() ||
+      release_lookup_.wait_for(std::chrono::milliseconds(0)) !=
+          std::future_status::ready)
+    return;
+  auto result = release_lookup_.get();
+  release_lookup_pending_ = false;
+  ApplyReleaseResult(std::move(result));
+}
+
+void GuiApplication::ApplyReleaseResult(release::Result result) {
+  auto& main = ui_->main;
+  main->set_update_checking(false);
+  const bool reachable = result.status == release::Status::reachable;
+  main->set_update_failed(!reachable);
+  main->set_update_unavailable(reachable && !result.has_release);
+  if (!reachable || !result.has_release) return;
+
+  const auto& release = result.release;
+  const std::string current = STEERDESK_VERSION;
+  const bool newer = IsNewerVersion(current, release.version);
+  // Below the published minimum the client must encourage the upgrade even
+  // when the version numbers look equal.
+  const bool unsupported = !release.min_supported.empty() &&
+                           IsNewerVersion(current, release.min_supported);
+  const bool offer = newer || unsupported;
+  const bool download = release.download_url.rfind("https://", 0) == 0 ||
+                        release.download_url.rfind("http://", 0) == 0;
+  main->set_update_available(offer);
+  main->set_update_required(unsupported);
+  main->set_update_latest_version(UiText(std::string("v") + release.version));
+  main->set_update_notes(UiText(release.notes));
+  main->set_update_has_download(offer && download);
+  release_download_url_ = offer && download ? release.download_url : std::string();
 }
 
 void GuiApplication::SyncAudioPlayback() {

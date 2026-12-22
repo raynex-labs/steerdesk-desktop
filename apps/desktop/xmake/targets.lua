@@ -219,6 +219,15 @@ function setup_targets()
         set_default(false)
         add_files("apps/desktop/tests/connection_status_protocol_test.cpp")
 
+    target("release_check_test")
+        set_kind("binary")
+        set_default(false)
+        add_deps("steerdesk_wire")
+        add_packages("nlohmann_json", "openssl3", "cpp-httplib")
+        add_includedirs("apps/desktop/src")
+        add_files("apps/desktop/tests/release_check_test.cpp",
+            "apps/desktop/src/gui/features/release/release_check.cpp")
+
     target("video_callback_lifetime_test")
         set_kind("binary")
         set_default(false)
@@ -675,7 +684,8 @@ function setup_targets()
         -- version and use fmt's supported runtime-parser fallback here.
         add_defines("FMT_CONSTEVAL=")
         add_packages("slint", {public = true})
-        add_packages("libyuv", "tinyfiledialogs", "openssl3", "libsdl3", "nlohmann_json", "asio", "websocketpp")
+        add_packages("libyuv", "tinyfiledialogs", "openssl3", "libsdl3", "nlohmann_json", "asio", "websocketpp",
+            "cpp-httplib")
         add_defines("ASIO_STANDALONE")
         add_files("apps/desktop/src/network/lan/*.cpp")
         if is_config("STEERDESK_PORTABLE", true) then
@@ -693,6 +703,7 @@ function setup_targets()
             "apps/desktop/src/gui/runtime/*.cpp",
             "apps/desktop/src/gui/features/about/*.cpp",
             "apps/desktop/src/gui/features/feedback/*.cpp",
+            "apps/desktop/src/gui/features/release/*.cpp",
             "apps/desktop/src/platform/common/gui/service_status_runtime.cpp",
             "apps/desktop/src/gui/features/devices/*.cpp", "apps/desktop/src/gui/features/input/*.cpp",
             "apps/desktop/src/gui/features/clipboard/*.cpp", "apps/desktop/src/gui/features/file_transfer/*.cpp",

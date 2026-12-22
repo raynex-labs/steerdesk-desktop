@@ -103,6 +103,21 @@ inline int ApplyMainWindowStrings(
   feedback.set_exporting(Text(localization::Literal("正在导出…", language)));
   feedback.set_attachment_hint(Text(localization::Literal("请在 GitHub Issue 中附上导出的 ZIP 日志包，便于排查问题。", language)));
   feedback.set_close(Text(localization::message_close[language]));
+  auto& update = window->global<ui::UpdateStrings>();
+  update.set_title(Text(localization::Literal("软件更新", language)));
+  update.set_checking(Text(localization::Literal("正在检查更新…", language)));
+  update.set_up_to_date(Text(localization::Literal("已是最新版本", language)));
+  update.set_available(Text(localization::Literal("发现新版本", language)));
+  update.set_required(Text(localization::Literal("当前版本已不再受支持，请尽快更新。", language)));
+  update.set_unavailable(Text(localization::Literal("服务器暂未发布客户端版本信息。", language)));
+  update.set_failed(Text(localization::Literal("检查失败，请检查网络连接后重试。", language)));
+  update.set_current(Text(localization::Literal("当前版本", language)));
+  update.set_latest(Text(localization::Literal("最新版本", language)));
+  update.set_notes(Text(localization::Literal("更新内容", language)));
+  update.set_no_download(Text(localization::Literal("请联系管理员获取安装包。", language)));
+  update.set_download(Text(localization::Literal("前往下载", language)));
+  update.set_retry(Text(localization::Literal("重试", language)));
+  update.set_close(Text(localization::message_close[language]));
   auto& strings = window->global<ui::UiStrings>();
   strings.set_built_in_microphone(Text(localization::built_in_microphone[language]));
   strings.set_receive_microphone(Text(localization::receive_microphone[language]));
@@ -154,6 +169,7 @@ inline int ApplyMainWindowStrings(
   strings.set_connect(Text(localization::connect[language]));
   strings.set_settings(Text(localization::settings[language]));
   strings.set_about(Text(localization::about[language]));
+  strings.set_check_update(Text(localization::Literal("检查更新", language)));
   strings.set_ok(Text(localization::ok[language]));
   strings.set_bitrate_warning(Text(localization::Literal(
       "读取本地配置时，以下无效的起始码率已回落到默认值。", language)));

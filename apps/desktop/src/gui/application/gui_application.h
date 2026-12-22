@@ -10,6 +10,7 @@
 #include <atomic>
 #include <chrono>
 #include <functional>
+#include <future>
 #include <memory>
 #include <optional>
 #include <set>
@@ -20,6 +21,7 @@
 #include <remote_action.h>
 
 #include "application/signal_connection_indicator.h"
+#include "gui/features/release/release_check.h"
 #include "rendering/video_geometry.h"
 #include "runtime/cursor_state_provider.h"
 #include "runtime/cursor_image.h"
@@ -272,6 +274,15 @@ private:
   void CancelWindowsPathDialog();
 #endif
   bool OpenUrl(const std::string &url);
+
+  // Reads the signaling server's published client release and reports it in
+  // the update dialog. The request runs on a worker future polled by Tick().
+  void BeginReleaseLookup();
+  void PollReleaseLookup();
+  void ApplyReleaseResult(release::Result result);
+  std::future<release::Result> release_lookup_;
+  bool release_lookup_pending_ = false;
+  std::string release_download_url_;
 
   std::unique_ptr<SlintUi> ui_;
   // Device-library navigation and multi-device workspaces. These are UI-thread

@@ -1,0 +1,171 @@
+import { UiTheme } from "ui_theme.slint";
+import { ScrollView } from "std-widgets.slint";
+import { SettingsDialog, SettingsButton } from "settings_controls.slint";
+import { SurfaceSeparator, UiSurface } from "ui_surface.slint";
+import { UiRadius } from "ui_radius.slint";
+import { WorkbenchStyle } from "workbench_controls.slint";
+
+export global UpdateStrings {
+    in-out property <string> title: "Software update";
+    in-out property <string> checking: "Checking for updates…";
+    in-out property <string> up-to-date: "You are on the latest version.";
+    in-out property <string> available: "A new version is available";
+    in-out property <string> required: "This version is no longer supported. Update as soon as possible.";
+    in-out property <string> unavailable: "The server has not published a client release yet.";
+    in-out property <string> failed: "Could not reach the server. Check the connection and retry.";
+    in-out property <string> current: "Current version";
+    in-out property <string> latest: "Latest version";
+    in-out property <string> notes: "What's new";
+    in-out property <string> no-download: "Ask your administrator for the installer.";
+    in-out property <string> download: "Download";
+    in-out property <string> retry: "Retry";
+    in-out property <string> close: "Close";
+}
+
+component UpdateValueRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    height: 24px;
+    Text {
+        x: 0px; width: self.preferred-width;
+        height: parent.height;
+        text: root.label; color: WorkbenchStyle.muted;
+        font-size: 12px; vertical-alignment: center;
+    }
+    Text {
+        x: parent.width - self.width; width: self.preferred-width;
+        height: parent.height;
+        text: root.value; color: WorkbenchStyle.text;
+        font-size: 12px; font-weight: 600; vertical-alignment: center;
+    }
+}
+
+export component UpdatePanel inherits SettingsDialog {
+    in property <bool> checking: true;
+    in property <bool> failed: false;
+    in property <bool> unavailable: false;
+    in property <bool> available: false;
+    in property <bool> required: false;
+    in property <string> current-version;
+    in property <string> latest-version;
+    in property <string> notes;
+    in property <bool> has-download: false;
+    out property <length> preferred-dialog-height:
+        root.content-top + content.preferred-height + 16px + footer.preferred-height + 24px;
+    callback download;
+    callback retry;
+    title: UpdateStrings.title;
+    close-label: UpdateStrings.close;
+
+    private property <string> status-text: root.checking ? UpdateStrings.checking
+        : root.failed ? UpdateStrings.failed
+        : root.unavailable ? UpdateStrings.unavailable
+        : root.available ? UpdateStrings.available : UpdateStrings.up-to-date;
+    private property <bool> status-good: !root.checking && !root.failed && !root.unavailable
+        && !root.available;
+
+    ScrollView {
+        x: 24px; y: root.content-top;
+        width: parent.width - 48px + 22px;
+        height: footer.y - self.y - 16px;
+        content-width: self.visible-width;
+        content-height: content.preferred-height;
+        horizontal-scrollbar-policy: always-off;
+        vertical-scrollbar-policy: as-needed;
+        content := VerticalLayout {
+            width: parent.width; height: self.preferred-height;
+            padding: 0px; padding-right: 22px; spacing: 14px;
+            Text {
+                text: root.status-text;
+                color: root.status-good ? WorkbenchStyle.success
+                     : root.available ? WorkbenchStyle.text
+                     : WorkbenchStyle.muted;
+                font-size: 13px; font-weight: 600; wrap: word-wrap;
+            }
+            if root.available: VerticalLayout {
+                width: parent.width; height: self.preferred-height;
+                padding: 0px; spacing: 6px;
+                UpdateValueRow {
+                    label: UpdateStrings.current;
+                    value: root.current-version;
+                }
+                UpdateValueRow {
+                    label: UpdateStrings.latest;
+                    value: root.latest-version;
+                }
+            }
+            if root.required: Rectangle {
+                height: warning-text.preferred-height + 24px;
+                background: UiTheme.error-fill(#fef2f2);
+                border-radius: UiRadius.control;
+                warning-text := Text {
+                    x: 12px; y: 12px; width: parent.width - 24px;
+                    text: UpdateStrings.required;
+                    color: UiTheme.error-text(#b3261e);
+                    font-size: 12px; wrap: word-wrap;
+                }
+            }
+            if root.available && root.notes != "": VerticalLayout {
+                width: parent.width; height: self.preferred-height;
+                padding: 0px; spacing: 8px;
+                Text {
+                    text: UpdateStrings.notes;
+                    color: WorkbenchStyle.text; font-size: 12px; font-weight: 600;
+                }
+                Rectangle {
+                    height: notes-text.preferred-height + 24px;
+                    background: WorkbenchStyle.surface;
+                    border-radius: UiRadius.control;
+                    border-width: 1px;
+                    border-color: UiSurface.edge;
+                    notes-text := Text {
+                        x: 12px; y: 12px; width: parent.width - 24px;
+                        text: root.notes; color: WorkbenchStyle.text;
+                        font-size: 12px; wrap: word-wrap;
+                    }
+                }
+            }
+            if root.available && !root.has-download: Text {
+                text: UpdateStrings.no-download;
+                color: WorkbenchStyle.muted; font-size: 12px; wrap: word-wrap;
+            }
+        }
+    }
+    footer := VerticalLayout {
+        x: 24px; y: parent.height - self.height - 24px;
+        width: parent.width - 48px; height: self.preferred-height;
+        spacing: 16px;
+        SurfaceSeparator { height: 1px; outline-color: UiSurface.separator; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 10px;
+            if !root.checking && !root.available && !root.failed: SettingsButton {
+                width: max(80px, self.label-width);
+                text: UpdateStrings.close;
+                clicked => { root.close(); }
+            }
+            if !root.checking && (root.failed || root.unavailable): SettingsButton {
+                width: max(80px, self.label-width);
+                text: UpdateStrings.retry;
+                clicked => { root.retry(); }
+            }
+            if !root.checking && (root.failed || root.unavailable): SettingsButton {
+                width: max(80px, self.label-width);
+                text: UpdateStrings.close;
+                primary: true;
+                clicked => { root.close(); }
+            }
+            if root.available && root.has-download: SettingsButton {
+                width: max(80px, self.label-width);
+                text: UpdateStrings.download;
+                primary: true;
+                clicked => { root.download(); }
+            }
+            if root.available: SettingsButton {
+                width: max(80px, self.label-width);
+                text: UpdateStrings.close;
+                clicked => { root.close(); }
+            }
+        }
+    }
+}

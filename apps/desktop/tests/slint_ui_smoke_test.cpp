@@ -421,6 +421,26 @@ void ConfigureMainCapturePage(
              options.page == "about-failed" || options.page == "about-update") {
     window->set_current_version("v1.3.5-1-20260924");
     window->set_about_open(true);
+  } else if (options.page == "update" || options.page == "update-checking" ||
+             options.page == "update-failed" || options.page == "update-unavailable") {
+    window->set_current_version("v1.0.0");
+    window->set_update_open(true);
+    if (options.page == "update") {
+      window->set_update_available(true);
+      window->set_update_required(true);
+      window->set_update_latest_version("v1.1.0");
+      window->set_update_notes(
+          "修复远程会话恢复失败后无法重新加入的问题。\n"
+          "改进高分屏与多显示器下的画面清晰度。\n"
+          "新增鼠标滚轮灵敏度调节。");
+      window->set_update_has_download(true);
+    } else if (options.page == "update-checking") {
+      window->set_update_checking(true);
+    } else if (options.page == "update-failed") {
+      window->set_update_failed(true);
+    } else {
+      window->set_update_unavailable(true);
+    }
   } else if (options.page == "reset-password") {
     window->set_reset_password_open(true);
   } else if (options.page == "reset-password-invalid") {

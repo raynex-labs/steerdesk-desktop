@@ -6,6 +6,7 @@ import { ControllerEntry, ServerPanel, ServerStrings } from "server_window.slint
 import { LanStrings } from "lan_strings.slint";
 import { AboutPanel, AboutPage, AboutComponent, AboutStrings, AboutNavigationRow, AboutNavigationGroup, AboutRowSeparator } from "about_panel.slint";
 import { FeedbackPanel, FeedbackStrings } from "feedback_panel.slint";
+import { UpdatePanel, UpdateStrings } from "update_panel.slint";
 import { UiRadius } from "ui_radius.slint";
 import { WorkbenchStyle, WorkbenchButton, WorkbenchCard, WorkbenchNotice, WorkbenchTooltip } from "workbench_controls.slint";
 import { DetailPopup, DetailPopupRow } from "detail_popup.slint";
@@ -160,6 +161,7 @@ export global UiStrings {
     in-out property <string> view-only: "View only";
     in-out property <string> settings: "Settings";
     in-out property <string> about: "About";
+    in-out property <string> check-update: "检查更新";
     in-out property <string> ok: "OK";
     in-out property <string> bitrate-warning: "Invalid starting bitrates were reset to these defaults when loading config.ini.";
     in-out property <string> cancel: "Cancel";
@@ -1277,6 +1279,7 @@ export component MainWindow inherits Window {
     in property <string> about-build-url;
     callback open-about-link(string);
     callback open-feedback-github;
+    callback check-for-updates;
     callback copy-diagnostics(bool) -> bool;
     function copy-diagnostic-report(failure: bool) {
         root.diagnostic-copy-status = root.copy-diagnostics(failure) ? FeedbackStrings.copied : FeedbackStrings.copy-failed;
@@ -1284,6 +1287,18 @@ export component MainWindow inherits Window {
     private property <string> diagnostic-copy-status;
     callback export-diagnostic-logs;
     in-out property <bool> feedback-open: false;
+    // The update dialog mirrors the server's published release for this
+    // platform; the version check itself runs in C++.
+    in-out property <bool> update-open: false;
+    in property <bool> update-checking: false;
+    in property <bool> update-failed: false;
+    in property <bool> update-unavailable: false;
+    in property <bool> update-available: false;
+    in property <bool> update-required: false;
+    in property <string> update-latest-version;
+    in property <string> update-notes;
+    in property <bool> update-has-download: false;
+    callback open-update-download;
     in property <bool> feedback-exporting: false;
     in property <string> feedback-status;
     in property <bool> feedback-succeeded: false;
@@ -1291,6 +1306,7 @@ export component MainWindow inherits Window {
     private property <bool> main-unobstructed: !root.gallery-mode
         && !root.controller-panel-open && !root.menu-open && !root.settings-open
         && !root.self-host-settings-open && !root.about-open && !root.feedback-open
+        && !root.update-open
         && !root.messages-open && !root.confirm-registration
         && root.server-notice == "" && !root.invite-dialog-open
         && !root.reset-password-open && !root.alias-open && root.password-device-id == ""
@@ -1415,7 +1431,8 @@ export component MainWindow inherits Window {
         triggered => {
             root.dialog-focus-pending = false;
             if root.settings-open || root.autostart-guide-open
-                || root.wayland-notice-open || root.messages-open || root.about-open || root.feedback-open {
+                || root.wayland-notice-open || root.messages-open || root.about-open || root.feedback-open
+                || root.update-open {
                 focus-sink.focus();
             }
         }
@@ -1465,6 +1482,13 @@ export component MainWindow inherits Window {
 
     changed feedback-open => {
         if root.feedback-open {
+            root.gallery-action("release", "");
+            root.dialog-focus-pending = true;
+        }
+    }
+
+    changed update-open => {
+        if root.update-open {
             root.gallery-action("release", "");
             root.dialog-focus-pending = true;
         }
@@ -1815,6 +1839,10 @@ export component MainWindow inherits Window {
                             root.navigate(2);
                         }
                     }
+                    return accept;
+                }
+                if root.update-open {
+                    if event.text == Key.Escape && !root.update-checking { root.update-open = false; }
                     return accept;
                 }
                 if root.feedback-open {
@@ -3102,8 +3130,8 @@ export component MainWindow inherits Window {
         x: root.width - 28px - self.width;
         y: 60px;
         width: max(128px, max(menu-feedback-label.preferred-width,
-                   menu-settings-label.preferred-width,
-                   menu-about-label.preferred-width) + 52px);
+                   max(menu-settings-label.preferred-width,
+                       max(menu-about-label.preferred-width, menu-update-label.preferred-width))) + 52px);
         height: application-menu-content.preferred-height;
         background: WorkbenchStyle.surface;
         outline-color: UiSurface.edge;
@@ -3176,6 +3204,35 @@ export component MainWindow inherits Window {
                 about-touch := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.menu-open = false; root.about-open = true; }
+                }
+            }
+            menu-update := Rectangle {
+                height: 30px;
+                background: update-touch.pressed ? WorkbenchStyle.pressed-surface
+                          : update-touch.has-hover ? WorkbenchStyle.hover-surface
+                                                   : transparent;
+                border-width: 0px;
+                border-radius: UiRadius.control;
+                animate background { duration: 120ms; }
+                accessible-role: button;
+                accessible-label: UiStrings.check-update;
+                accessible-action-default => { update-touch.clicked(); }
+                ProtoIcon {
+                    x: 10px; y: (parent.height - self.height) / 2;
+                    kind: ProtoIconKind.refresh; size: 15px;
+                    icon-color: WorkbenchStyle.muted-text;
+                }
+                menu-update-label := Text {
+                    x: 30px;
+                    height: parent.height;
+                    text: UiStrings.check-update;
+                    color: WorkbenchStyle.text; font-size: 12px;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                update-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.menu-open = false; root.update-open = true; root.check-for-updates(); }
                 }
             }
             Rectangle {
@@ -3475,6 +3532,31 @@ export component MainWindow inherits Window {
                 enabled: root.group-peer-count > 0;
                 clicked => { root.confirm-group-control(); }
             }
+        }
+    }
+
+    if root.update-open: Rectangle {
+        background: UiTheme.scrim(#15223850);
+        z: 40;
+        TouchArea { clicked => { focus-sink.focus(); } }
+        UpdatePanel {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: min(460px, parent.width - 40px);
+            min-height: 0px; max-height: parent.height - 32px;
+            height: min(self.preferred-dialog-height, parent.height - 32px);
+            checking: root.update-checking;
+            failed: root.update-failed;
+            unavailable: root.update-unavailable;
+            available: root.update-available;
+            required: root.update-required;
+            current-version: root.current-version;
+            latest-version: root.update-latest-version;
+            notes: root.update-notes;
+            has-download: root.update-has-download;
+            download => { root.open-update-download(); }
+            retry => { root.check-for-updates(); }
+            close => { root.update-open = false; }
         }
     }
 
