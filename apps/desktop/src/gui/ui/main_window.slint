@@ -64,7 +64,7 @@ component ModeSwitch inherits WorkbenchButton {
     hover-background: UiTheme.pick(#e7ebf2, ButtonStyle.hover);
     pressed-background: UiTheme.pick(#dfe4ec, ButtonStyle.pressed);
     normal-outline-color: UiTheme.pick(#e3e9f2, ButtonStyle.border);
-    outline-color: self.outline-focused ? WorkbenchStyle.muted-text : self.normal-outline-color;
+    outline-color: self.outline-focused ? WorkbenchStyle.accent : self.normal-outline-color;
     accessible-role: switch;
     accessible-label: root.right-label;
     accessible-checked: root.checked;
@@ -107,6 +107,12 @@ component ModeSwitch inherits WorkbenchButton {
         vertical-alignment: center;
         accessible-role: none;
         animate color { duration: 180ms; }
+    }
+    if root.outline-focused: Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        border-radius: root.border-radius;
+        border-width: 2px;
+        border-color: WorkbenchStyle.accent;
     }
 }
 
@@ -3095,7 +3101,9 @@ export component MainWindow inherits Window {
         y: 0px;
         width: parent.width;
         height: parent.height;
-        z: 9;
+        // Above the settings page and other page-level overlays so an outside
+        // click dismisses the dropdown instead of reaching the page behind it.
+        z: 54;
         clicked => {
             if root.controller-panel-open {
                 root.controller-panel-open = false;
@@ -3113,7 +3121,7 @@ export component MainWindow inherits Window {
         width: self.preferred-width;
         height: min(self.content-height, parent.height - self.y - 8px);
         border-radius: UiRadius.menu;
-        z: 10;
+        z: 55;
         controllers: root.controllers;
         selected-controller <=> root.selected-controller;
         confirming-disconnect <=> root.confirming-disconnect;
@@ -3136,7 +3144,7 @@ export component MainWindow inherits Window {
         background: WorkbenchStyle.surface;
         outline-color: UiSurface.edge;
         border-radius: UiRadius.menu;
-        z: 10;
+        z: 55;
         TouchArea { }
         application-menu-content := VerticalLayout {
             padding: 6px;
