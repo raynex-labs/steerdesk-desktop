@@ -25,7 +25,7 @@ export global UpdateStrings {
 component UpdateValueRow inherits Rectangle {
     in property <string> label;
     in property <string> value;
-    height: 24px;
+    height: 28px;
     Text {
         x: 0px; width: self.preferred-width;
         height: parent.height;
@@ -38,6 +38,15 @@ component UpdateValueRow inherits Rectangle {
         text: root.value; color: WorkbenchStyle.text;
         font-size: 12px; font-weight: 600; vertical-alignment: center;
     }
+}
+
+component UpdateCard inherits Rectangle {
+    in property <length> content-height: 0px;
+    height: root.content-height + 24px;
+    background: WorkbenchStyle.surface;
+    border-radius: UiRadius.control;
+    border-width: 1px;
+    border-color: UiSurface.edge;
 }
 
 export component UpdatePanel inherits SettingsDialog {
@@ -74,7 +83,7 @@ export component UpdatePanel inherits SettingsDialog {
         vertical-scrollbar-policy: as-needed;
         content := VerticalLayout {
             width: parent.width; height: self.preferred-height;
-            padding: 0px; padding-right: 22px; spacing: 14px;
+            padding: 0px; padding-right: 22px; spacing: 16px;
             Text {
                 text: root.status-text;
                 color: root.status-good ? WorkbenchStyle.success
@@ -82,16 +91,19 @@ export component UpdatePanel inherits SettingsDialog {
                      : WorkbenchStyle.muted;
                 font-size: 13px; font-weight: 600; wrap: word-wrap;
             }
-            if root.available: VerticalLayout {
-                width: parent.width; height: self.preferred-height;
-                padding: 0px; spacing: 6px;
-                UpdateValueRow {
-                    label: UpdateStrings.current;
-                    value: root.current-version;
-                }
-                UpdateValueRow {
-                    label: UpdateStrings.latest;
-                    value: root.latest-version;
+            if root.available: UpdateCard {
+                content-height: versions.preferred-height;
+                versions := VerticalLayout {
+                    x: 12px; y: 12px; width: parent.width - 24px;
+                    height: self.preferred-height; padding: 0px; spacing: 0px;
+                    UpdateValueRow {
+                        label: UpdateStrings.current;
+                        value: root.current-version;
+                    }
+                    UpdateValueRow {
+                        label: UpdateStrings.latest;
+                        value: root.latest-version;
+                    }
                 }
             }
             if root.required: Rectangle {
@@ -106,18 +118,13 @@ export component UpdatePanel inherits SettingsDialog {
                 }
             }
             if root.available && root.notes != "": VerticalLayout {
-                width: parent.width; height: self.preferred-height;
-                padding: 0px; spacing: 8px;
+                spacing: 8px;
                 Text {
                     text: UpdateStrings.notes;
                     color: WorkbenchStyle.text; font-size: 12px; font-weight: 600;
                 }
-                Rectangle {
-                    height: notes-text.preferred-height + 24px;
-                    background: WorkbenchStyle.surface;
-                    border-radius: UiRadius.control;
-                    border-width: 1px;
-                    border-color: UiSurface.edge;
+                UpdateCard {
+                    content-height: notes-text.preferred-height;
                     notes-text := Text {
                         x: 12px; y: 12px; width: parent.width - 24px;
                         text: root.notes; color: WorkbenchStyle.text;
@@ -139,21 +146,11 @@ export component UpdatePanel inherits SettingsDialog {
         HorizontalLayout {
             alignment: end;
             spacing: 10px;
-            if !root.checking && !root.available && !root.failed: SettingsButton {
-                width: max(80px, self.label-width);
-                text: UpdateStrings.close;
-                clicked => { root.close(); }
-            }
             if !root.checking && (root.failed || root.unavailable): SettingsButton {
                 width: max(80px, self.label-width);
                 text: UpdateStrings.retry;
-                clicked => { root.retry(); }
-            }
-            if !root.checking && (root.failed || root.unavailable): SettingsButton {
-                width: max(80px, self.label-width);
-                text: UpdateStrings.close;
                 primary: true;
-                clicked => { root.close(); }
+                clicked => { root.retry(); }
             }
             if root.available && root.has-download: SettingsButton {
                 width: max(80px, self.label-width);
@@ -161,9 +158,11 @@ export component UpdatePanel inherits SettingsDialog {
                 primary: true;
                 clicked => { root.download(); }
             }
-            if root.available: SettingsButton {
+            if !root.checking: SettingsButton {
                 width: max(80px, self.label-width);
                 text: UpdateStrings.close;
+                primary: !root.failed && !root.unavailable
+                    && (!root.available || !root.has-download);
                 clicked => { root.close(); }
             }
         }
