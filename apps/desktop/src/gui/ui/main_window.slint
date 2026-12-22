@@ -65,6 +65,7 @@ component ModeSwitch inherits WorkbenchButton {
     pressed-background: UiTheme.pick(#dfe4ec, ButtonStyle.pressed);
     normal-outline-color: UiTheme.pick(#e3e9f2, ButtonStyle.border);
     outline-color: self.outline-focused ? WorkbenchStyle.accent : self.normal-outline-color;
+    tooltip-on-focus: false;
     accessible-role: switch;
     accessible-label: root.right-label;
     accessible-checked: root.checked;
