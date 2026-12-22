@@ -1,6 +1,6 @@
 function setup_options_and_dependencies(enable_dependencies)
     option("STEERDESK_VERSION")
-        set_default("1.0.0")
+        set_default("1.0.1")
         set_showmenu(true)
         set_description("Set STEERDESK_VERSION for build")
     option_end()

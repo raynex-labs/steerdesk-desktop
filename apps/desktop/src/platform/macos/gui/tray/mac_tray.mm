@@ -31,6 +31,12 @@ constexpr unsigned char kDockIcon[] = {
 constexpr unsigned char kStatusItemPng[] = {
 #include "status_item.png.h"
 };
+
+// The status artwork is a 64x64 px canvas whose glyph covers 40 px of its
+// height. Drawing that canvas at 24 pt puts the glyph at roughly 15 pt, the
+// size of the system menu bar icons, while the 64 px source still provides
+// more than two pixels per point on Retina displays.
+constexpr CGFloat kStatusIconCanvasPoints = 24;
 }  // namespace
 
 struct MacTrayImpl {
@@ -280,6 +286,14 @@ struct MacTrayImpl {
                                         length:sizeof(kStatusItemPng)];
     NSImage *status_icon = [[NSImage alloc] initWithData:image_data];
     if (status_icon) {
+      // NSImage would otherwise adopt the artwork's pixel size as its point
+      // size, growing the status item to 64 pt and spilling it across the
+      // menu bar. The 64 px canvas holds the glyph in its middle 40 px, so a
+      // 24 pt canvas draws it at the ~15 pt of the system menu bar icons.
+      // 64 px also covers a 2x backing store at 24 pt, so Retina menus get
+      // crisp pixels instead of an upscaled bitmap.
+      [status_icon setSize:NSMakeSize(kStatusIconCanvasPoints,
+                                      kStatusIconCanvasPoints)];
       [status_icon setTemplate:YES];
       [button setImage:status_icon];
       [button setImagePosition:NSImageOnly];

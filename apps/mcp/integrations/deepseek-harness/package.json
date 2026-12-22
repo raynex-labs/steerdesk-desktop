@@ -1,6 +1,6 @@
 {
   "name": "@chunkdash/dsh-steerdesk-sidebar",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Open SteerDesk remote desktop panels in DeepSeek Harness Desktop's sidebar",
   "type": "module",
   "main": "dist/host.js",
