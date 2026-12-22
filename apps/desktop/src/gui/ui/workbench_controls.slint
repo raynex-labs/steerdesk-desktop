@@ -74,9 +74,6 @@ export component WorkbenchButton inherits FlatSurface {
     in property <bool> tooltip-above: false;
     in property <bool> tooltip-align-left: false;
     in property <bool> tooltip-suppressed: false;
-    // Segmented switches use their pressed/toggled state as feedback instead of
-    // popping a tooltip every time keyboard focus lands on them.
-    in property <bool> tooltip-on-focus: true;
     in property <color> icon-color: root.destructive ? white : root.primary
         ? (root.soft && !touch.has-hover && !root.show-focus ? WorkbenchStyle.accent : white)
         : ControlStyle.icon;
@@ -94,7 +91,7 @@ export component WorkbenchButton inherits FlatSurface {
     // Check hover-label last. Measuring a clipped label also measures the icon
     // and can cache a fallback glyph before the window registers Font Awesome.
     private property <bool> tooltip-active: root.enabled && !root.tooltip-suppressed
-        && !touch.pressed && (touch.has-hover || (root.show-focus && root.tooltip-on-focus))
+        && !touch.pressed && (touch.has-hover || root.show-focus)
         && root.hover-label != "";
     callback clicked;
     width: 112px;
